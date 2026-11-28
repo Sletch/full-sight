@@ -43,12 +43,16 @@ $tmp = Join-Path $env:TEMP "fullsight-smoke-$PID"
 $p = Start-Process (Join-Path $py 'python.exe') -ArgumentList '-B', 'server.py', '--no-browser', '--port', '1991', '--data', "`"$tmp`"" `
     -WorkingDirectory $stage -WindowStyle Hidden -PassThru
 try {
-    $urlFile = Join-Path $stage 'data\url.txt'
+    # Only the default port writes url.txt (a test copy must never take over FullSight.bat), so ask the ports
+    # a test copy can end up on.
     $health = $null
     for ($i = 0; $i -lt 60 -and -not $health; $i++) {
         Start-Sleep -Milliseconds 500
-        if (Test-Path $urlFile) {
-            try { $health = Invoke-RestMethod (((Get-Content $urlFile -Raw).Trim().TrimEnd('/')) + '/api/health') -TimeoutSec 2 } catch { }
+        foreach ($port in 1991..2003) {
+            try {
+                $h = Invoke-RestMethod "http://127.0.0.1:$port/api/health" -TimeoutSec 1
+                if ($h.app -eq 'fullsight' -and $h.version -eq $version) { $health = $h; break }
+            } catch { }
         }
     }
     if (-not $health -or $health.version -ne $version) { throw "server smoke test failed: $($health | ConvertTo-Json -Compress)" }
