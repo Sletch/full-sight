@@ -1,0 +1,22 @@
+# run-time data: logs, alert history, undo journal, hand-off files - personal to each PC
+data/
+# test/preview copies keep their own data folder (--data data-dev)
+data-dev/
+# check-up reports describe one specific machine
+reports/
+# local tool settings
+.claude/
+__pycache__/
+*.pyc
+# personal working notes and hand-off for this PC
+NEXT-STEPS.md
+# installer builds and a bundled Python
+python/
+build/
+dist/
+*.log
+# editors and Windows
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
