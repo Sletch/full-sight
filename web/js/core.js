@@ -631,3 +631,9 @@ const FS = window.FS = {
     connect();
   },
 };
+
+// Version badge: ask the engine which version is running (an older engine answers too, so you can tell them apart).
+fetch('/api/health').then(r => r.json()).then(h => {
+  if (!h || !h.version) return;
+  for (const id of ['fs-ver', 'fs-ver-splash']) { const e = document.getElementById(id); if (e) e.textContent = 'v' + h.version; }
+}).catch(() => {});

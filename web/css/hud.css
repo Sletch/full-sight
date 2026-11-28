@@ -85,6 +85,8 @@ kbd { font: 10px var(--mono); color: var(--muted); border: 1px solid var(--line2
 @keyframes look { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 45% { transform: translateX(5px); } 70% { transform: translateX(0); } }
 .brand .title { font-weight: 700; font-size: 21px; letter-spacing: .22em; font-stretch: 85%; line-height: 1; }
 .brand .title span { color: var(--accent); }
+.brand .title .ver { margin-left: 9px; padding: 2px 5px; border: 1px solid rgba(56, 214, 245, .35); border-radius: 4px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .06em; font-stretch: 100%; vertical-align: 3px; }
+.brand .title .ver:empty { display: none; }
 .brand .sub { color: var(--muted); font-size: 11px; letter-spacing: .06em; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .vitals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, .8fr); gap: 10px; min-width: 0; }
@@ -171,7 +173,9 @@ kbd { font: 10px var(--mono); color: var(--muted); border: 1px solid var(--line2
 .view { display: none; }
 .view.on { display: block; animation: viewin .25s ease; }
 @keyframes viewin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; align-items: start; }
+/* Cards side by side line up: columns stretch to the row's height and each column's last card fills the rest. */
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.grid > .col > :last-child { flex-grow: 1; }
 .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .span3 { grid-column: span 3; } .span4 { grid-column: span 4; } .span5 { grid-column: span 5; } .span6 { grid-column: span 6; }
 .span7 { grid-column: span 7; } .span8 { grid-column: span 8; } .span9 { grid-column: span 9; } .span12 { grid-column: span 12; }

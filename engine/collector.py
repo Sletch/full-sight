@@ -32,7 +32,7 @@ from .saferoom import FEATURE as SANDBOX_FEATURE, SafeRoom
 from .netintel import DnsMapper, LatencyProbe
 from .sniffer import PacketRadar
 
-VERSION = "1.0"
+VERSION = "1.0.0"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
 SYSROOT = os.environ.get("SystemRoot", r"C:\Windows").lower()
@@ -1508,7 +1508,7 @@ class Engine:
             return {"ok": False, "msg": "It's gone."}
         except psutil.AccessDenied:
             return {"ok": False, "msg": "Access denied - run Full Sight as admin for system processes."}
-        label = {"idle": "Idle", "below": "Low", "normal": "Normal", "above": "High"}[level]
+        label = {"idle": "Low", "below": "Below normal", "normal": "Normal", "above": "Above normal"}[level]  # Task Manager's names
         with self.lock:
             self._event("prio", "info", f"You set {m['name']} (PID {pid}) to {label} priority", pid)
         return {"ok": True, "msg": f"{m['name']} is now {label} priority."}

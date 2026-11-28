@@ -69,6 +69,10 @@
     el.dataset.tip = `Same program file, different jobs: each svchost.exe runs its own Windows service. Windows gives every service its own host on PCs with more than ${((h.split_kb || 3670016) / 1048576).toFixed(1)} GB of RAM, so one crash only takes down one service.\nGENUINE = the real Microsoft file in System32, started by services.exe, running a registered service.\nAccounts: ${acc}.`;
   }
 
+  // Windows priority classes, lowest first, with Task Manager's names. Full Sight never sets High or Realtime.
+  const PRIO = [[64, 'idle', 'LOW'], [16384, 'below', 'BELOW NORMAL'], [32, 'normal', 'NORMAL'], [32768, 'above', 'ABOVE NORMAL'],
+    [128, null, 'HIGH'], [256, null, 'REALTIME']];
+
   async function openProc(pid) {
     drawer('<div class="dr-body"><div class="empty">loading...</div></div>', 'proc:' + pid);
     let d;
@@ -80,6 +84,10 @@
     if (m.exe) fixes.push({ op: 'scan_file', label: 'Scan its file for malware', why: 'Your antivirus checks just this file.', risk: 'safe', undo: false, args: { path: m.exe } },
       { op: 'vt_lookup', label: 'Check it on VirusTotal', why: 'Opens VirusTotal with the file\'s SHA-256 fingerprint. The file never leaves this PC.', risk: 'safe', undo: false, args: { path: m.exe } });
     const conns = (d.conns || []).filter(x => x[5] === 'ESTABLISHED');
+    const pi = PRIO.findIndex(p => p[0] === d.nice), crit = m.safe === 'crit';
+    const down = crit ? null : pi > 0 ? PRIO[pi - 1][1] : pi < 0 ? 'below' : null;
+    const up = crit || pi < 0 || pi + 1 >= PRIO.length ? null : PRIO[pi + 1][1];
+    const pbtn = (dir, lvl, txt) => `<button class="btn${dir === 'lower' ? ' slow' : ''}" data-dp="${dir}" data-level="${lvl || ''}"${lvl ? ` title="Set it to ${PRIO.find(p => p[1] === lvl)[2].toLowerCase()} priority"` : ' disabled'}>${txt}</button>`;
     drawer(`<div class="dr-head"><div class="dr-icon" style="background:${c.color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg></div>
         <div class="dr-title"><h3>${esc(m.fn || m.name)}</h3><div>${esc(m.name)} &middot; PID ${pid}${m.role ? ' &middot; ' + esc(m.role) : ''}</div></div></div>
       <div class="dr-body">
@@ -87,8 +95,9 @@
         <div class="flags" style="margin-top:8px">${tag(SAFE[m.safe] || SAFE.unknown)}${(m.flags || []).filter(f => FLAG[f]).map(f => tag(FLAG[f])).join('')}</div>
         <div class="dr-hint">${esc(S.hello.safety[m.safe] || '')}</div>
         <div class="dr-sec"><div class="dr-stats"><div><b>${row ? row[3].toFixed(1) + '%' : '-'}</b><span>CPU</span></div><div><b>${row ? fmtB(row[4]) : '-'}</b><span>RAM</span></div><div><b>${row ? row[6] : '-'}</b><span>THREADS</span></div>
-          <div><b>${ago(m.ct)}</b><span>RUNNING FOR</span></div><div><b>${d.nice ?? '-'}</b><span>PRIORITY</span></div><div><b>${conns.length}</b><span>CONNECTIONS</span></div></div></div>
-        <div class="dr-acts"><button class="btn slow" data-dp="slow">SLOW IT DOWN</button><button class="btn danger" data-dp="kill"${m.safe === 'crit' ? ' disabled' : ''}>END IT</button>${m.exe ? '<button class="btn" data-dp="reveal">SHOW FILE</button>' : ''}</div>
+          <div><b>${ago(m.ct)}</b><span>RUNNING FOR</span></div><div><b>${pi >= 0 ? PRIO[pi][2] : '-'}</b><span>PRIORITY</span></div><div><b>${conns.length}</b><span>CONNECTIONS</span></div></div></div>
+        <div class="dr-acts">${pbtn('lower', down, '&#9660; LOWER PRIORITY')}${pbtn('raise', up, '&#9650; RAISE PRIORITY')}<button class="btn danger" data-dp="kill"${m.safe === 'crit' ? ' disabled' : ''}>END IT</button>${m.exe ? '<button class="btn" data-dp="reveal">SHOW FILE</button>' : ''}</div>
+        <div class="dr-hint">Priority lasts until the program closes: Windows starts it at its usual level again next time.</div>
         ${fixBtns('proc:' + pid, fixes)}
         <div class="dr-sec"><h4>WHO MADE IT</h4><div class="kv"><span class="k">COMPANY</span><span class="v">${esc(m.co || '-')}</span><span class="k">PRODUCT</span><span class="v">${esc(m.prod || m.fd || '-')}</span><span class="k">USER</span><span class="v">${esc(m.user || '-')}</span></div></div>
         ${m.exe ? `<div class="dr-sec"><h4>FILE</h4><div class="dr-code">${esc(m.exe)}</div></div>` : ''}
@@ -103,7 +112,11 @@
     dr.onclick = e => {
       if (e.target.closest('.dr-x')) return drawerClose();
       const b = e.target.closest('[data-dp]');
-      if (b) { const a = b.dataset.dp; return a === 'slow' ? slowProc(pid) : a === 'kill' ? endProc(pid) : act({ action: 'reveal', pid }); }
+      if (b) {
+        const a = b.dataset.dp;
+        if (a === 'lower' || a === 'raise') return act({ action: 'priority', pid, ct: meta(pid).ct, level: b.dataset.level }, false, b).then(j => { if (j.ok) openProc(pid); });
+        return a === 'kill' ? endProc(pid) : act({ action: 'reveal', pid });
+      }
       const pp = e.target.closest('[data-pp]');
       if (pp) openProc(+pp.dataset.pp);
     };

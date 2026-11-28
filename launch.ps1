@@ -8,8 +8,9 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $port = 1984
 $server = Join-Path $root 'server.py'
-$urlFile = Join-Path $root 'data\url.txt'
-$logFile = Join-Path $root 'data\engine.log'
+# data\ next to Full Sight. An installed copy started without admin (LIMITED) uses a per-user folder instead.
+$dataDirs = @((Join-Path $root 'data'), (Join-Path $env:LOCALAPPDATA 'Full Sight\data'))
+$urlFiles = $dataDirs | ForEach-Object { Join-Path $_ 'url.txt' }
 
 function Show-Message([string]$text, [int]$icon = 0x30) {
     try { (New-Object -ComObject WScript.Shell).Popup($text, 0, 'Full Sight', $icon) | Out-Null } catch { }
@@ -68,7 +69,7 @@ function Test-Running([string]$url) {
 try {
     # Already running? Just open the window.
     $known = @("http://127.0.0.1:$port/")
-    if (Test-Path $urlFile) { $known = @((Get-Content $urlFile -Raw).Trim()) + $known }
+    foreach ($f in $urlFiles) { if (Test-Path $f) { $known = @((Get-Content $f -Raw).Trim()) + $known } }
     foreach ($u in $known) { if ($u -and (Test-Running $u)) { Open-Dashboard $u; exit 0 } }
 
     $py = Find-Python
@@ -76,7 +77,7 @@ try {
         Show-Message "Python 3 was not found.`n`nInstall it from python.org (tick 'Add to PATH'), then in a terminal run:`n    pip install psutil`nand double-click FullSight.bat again." 0x10
         exit 1
     }
-    Remove-Item $urlFile -ErrorAction SilentlyContinue
+    $urlFiles | ForEach-Object { Remove-Item $_ -ErrorAction SilentlyContinue }
     $pyArgs = @("`"$server`"", '--no-browser', '--auto-exit', '60')
     $style = if ((Split-Path $py -Leaf) -like 'pythonw*' -or (Split-Path $py -Leaf) -eq 'pyw.exe') { 'Normal' } else { 'Minimized' }
     try {
@@ -85,13 +86,19 @@ try {
         # "No" on the Windows prompt: start anyway, in LIMITED mode.
         Start-Process -FilePath $py -ArgumentList $pyArgs -WorkingDirectory $root -WindowStyle $style
     }
-    for ($i = 0; $i -lt 120 -and -not (Test-Path $urlFile); $i++) { Start-Sleep -Milliseconds 250 }
-    if (-not (Test-Path $urlFile)) {
-        $tail = if (Test-Path $logFile) { (Get-Content $logFile -Tail 12) -join "`n" } else { '(no log yet)' }
-        Show-Message "Full Sight's engine did not start.`n`nLast lines of data\engine.log:`n`n$tail" 0x10
+    # Wait for the new engine to answer (a url.txt left over in a folder we can't write to is skipped).
+    $found = $null
+    for ($i = 0; $i -lt 120 -and -not $found; $i++) {
+        foreach ($f in $urlFiles) { if (-not $found -and (Test-Path $f)) { $u = (Get-Content $f -Raw).Trim(); if ($u -and (Test-Running $u)) { $found = $u } } }
+        if (-not $found) { Start-Sleep -Milliseconds 250 }
+    }
+    if (-not $found) {
+        $log = $dataDirs | ForEach-Object { Join-Path $_ 'engine.log' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+        $tail = if ($log) { (Get-Content $log -Tail 12) -join "`n" } else { '(no log yet)' }
+        Show-Message "Full Sight's engine did not start.`n`nLast lines of engine.log:`n`n$tail" 0x10
         exit 1
     }
-    Open-Dashboard (Get-Content $urlFile -Raw).Trim()
+    Open-Dashboard $found
 } catch {
     Show-Message "Full Sight could not start:`n`n$($_.Exception.Message)" 0x10
     exit 1

@@ -22,20 +22,35 @@ Nothing leaves your PC. The engine listens on `127.0.0.1` only.
 > **Early days, built in public.** It runs every day on the PC it was built on, and is being tested on more.
 > Issues and ideas are welcome.
 
+## Install
+
+**The easy way:** download **[FullSightSetup.exe](https://github.com/Sletch/full-sight/releases/latest/download/FullSightSetup.exe)**
+(Windows 10/11, 64-bit) and run it. It brings its own Python, so there is nothing else to install.
+
+- **"Windows protected your PC"?** The installer isn't code-signed yet, so SmartScreen warns about it. Click
+  **More info**, then **Run anyway**. Each [release](https://github.com/Sletch/full-sight/releases) lists the
+  file's SHA-256 if you want to check your download.
+- **Start when I sign in** (ticked by default) starts the engine in the background when you sign in, with admin
+  rights and no prompt. The **Full Sight** Start-menu shortcut then just opens the dashboard. Closing the
+  dashboard leaves this engine running; **⏻** stops it until your next sign-in.
+- **Uninstall** from Windows Settings > Apps. It removes the start-up task and Full Sight's own firewall rules,
+  and asks before deleting your data (undo journal, backups, settings). **Undo any fixes you want back, in the
+  CHANGES tab, before you uninstall.**
+
+**From source:** install **Python 3.10+**, run `pip install -r requirements.txt`, then double-click
+`FullSight.bat`.
+
+**Versions:** the dashboard shows its version next to the logo, and [CHANGELOG.md](CHANGELOG.md) says what
+changed in each one.
+
 ## Start / stop
 
 | | |
 |---|---|
-| **Start** | Double-click **`FullSight.bat`**. Windows asks *"Do you want to allow this app to make changes?"*: **Yes** = full sight (admin: packet radar, every process's details, fixes). **No** = LIMITED mode, which still works with fewer details. |
+| **Start** | Double-click **`FullSight.bat`** (installed: the **Full Sight** Start-menu shortcut). Windows asks *"Do you want to allow this app to make changes?"*: **Yes** = full sight (admin: packet radar, every process's details, fixes). **No** = LIMITED mode, which still works with fewer details. |
 | **Use** | The dashboard opens as its own app window in your default browser. It is the **only** window. The engine runs without one. |
 | **Stop** | Close the dashboard window and the engine stops by itself about a minute later. The **⏻** button stops it straight away. |
 | **Re-open** | Double-click `FullSight.bat` again. If the engine is still running it just opens the window. |
-
-Needs **Python 3.10+** and **psutil** (an installer that bundles both is on the way):
-
-```powershell
-pip install -r requirements.txt
-```
 
 Chrome, Edge, Brave or Vivaldi (as your *default* browser) opens Full Sight as an app window with no tabs and no
 address bar. Any other browser gets a normal tab. Full Sight never opens a browser you don't use.

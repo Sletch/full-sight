@@ -34,10 +34,30 @@ sys.path.insert(0, ROOT)
 # Started by pythonw.exe (FullSight.bat does this) there is no console, so everything that would be printed -
 # the banner, errors, crash traces - goes to data/engine.log instead. Set up before the engine imports so even
 # an import error (say psutil missing) lands in the log.
+
+
+def _home_data() -> str:
+    """Where this copy keeps its data: data\\ next to Full Sight. Installed in Program Files, only an admin engine can
+    write there - which keeps the undo journal safe from other programs - so a LIMITED (no admin) engine uses a
+    per-user folder instead. launch.ps1 looks in both."""
+    for d in (os.path.join(ROOT, "data"),
+              os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Full Sight", "data")):
+        try:
+            os.makedirs(d, exist_ok=True)
+            probe = os.path.join(d, f".probe-{os.getpid()}")
+            with open(probe, "w"):
+                pass
+            os.remove(probe)
+            return d
+        except OSError:
+            continue
+    return os.path.join(ROOT, "data")
+
+
+HOME_DATA = _home_data()
 WINDOWLESS = sys.stdout is None or sys.stderr is None
 if WINDOWLESS:
-    os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
-    _log_path = os.path.join(ROOT, "data", "engine.log")
+    _log_path = os.path.join(HOME_DATA, "engine.log")
     try:
         if os.path.getsize(_log_path) > 1_000_000:
             os.replace(_log_path, _log_path + ".old")
@@ -46,10 +66,10 @@ if WINDOWLESS:
     sys.stdout = sys.stderr = open(_log_path, "a", encoding="utf-8", errors="replace", buffering=1)
 
 from engine import winapi  # noqa: E402
-from engine.collector import DATA_DIR, VERSION, Engine  # noqa: E402
+from engine.collector import VERSION, Engine  # noqa: E402
 
 WEB = os.path.join(ROOT, "web")
-URL_FILE = os.path.join(DATA_DIR, "url.txt")
+URL_FILE = os.path.join(HOME_DATA, "url.txt")
 CTYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
           ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json",
           ".woff2": "font/woff2"}
@@ -327,7 +347,7 @@ def main() -> None:
     ap.add_argument("--data", default=None, metavar="FOLDER",
                     help="keep this copy's journal, logs and settings in FOLDER (for test/preview copies)")
     args = ap.parse_args()
-    os.makedirs(DATA_DIR, exist_ok=True)
+    os.makedirs(HOME_DATA, exist_ok=True)
     # data/url.txt tells launch.ps1 where the engine ended up. Only the launcher's own copy (default port) writes
     # it - a test or preview copy on another port must never send FullSight.bat to the wrong engine.
     handoff = args.port == ap.get_default("port")
@@ -355,7 +375,7 @@ def main() -> None:
         print("Could not bind a local port. Is something else using 1984-2003?")
         sys.exit(1)
 
-    engine = Engine(args.mode, data_dir=os.path.abspath(args.data) if args.data else None)
+    engine = Engine(args.mode, data_dir=os.path.abspath(args.data) if args.data else HOME_DATA)
     srv.engine = engine
     srv.token = secrets.token_urlsafe(24)
     srv.hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
