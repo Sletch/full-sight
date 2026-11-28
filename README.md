@@ -12,7 +12,7 @@
 A real-time **security + network operations centre for one Windows PC**: Task Manager on super-buff mode, with a
 game-HUD dashboard. It shows every process and what it *means*, every port and connection, live traffic, pings,
 SSH activity, service changes and a threat level, all from one window. Then it helps you fix what it finds, and
-every fix can be undone. It is built for old hardware: it is light on CPU, and needs no database and no cloud account.
+most fixes can be undone with one click, and the few that can't are marked ONE-WAY before you confirm. It is built for old hardware: it is light on CPU, and needs no database and no cloud account.
 
 Nothing leaves your PC. The engine listens on `127.0.0.1` only.
 

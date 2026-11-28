@@ -27,6 +27,7 @@ First public release.
   undo journal. Without admin, a copy falls back to a per-user folder.
 - **Tabs:** HQ, PROCS, AVIARY, PORTS, SECURITY, SERVICES, CLEANUP, RECORDS, BALANCE, SAFE ROOM and CHANGES.
 - **Safety:**
-  - every fix is offered first and confirmed by you, and can be undone;
+  - every fix is offered first and confirmed by you;
+  - most fixes can be undone with one click, and the few that can't are marked ONE-WAY before you confirm;
   - VPN apps and antivirus are hands-off;
   - you can protect your own folders and apps with `data\keep.json`.
