@@ -29,7 +29,7 @@ git -C $repo archive --format=zip -o $zip HEAD
 if ($LASTEXITCODE) { throw 'git archive failed' }
 Expand-Archive $zip $stage
 Remove-Item $zip
-'tests', '.gitattributes', '.gitignore', 'installer\FullSight.iss', 'installer\build.ps1', 'installer\setup.ps1', 'installer\brand' |
+'tests', 'docs', '.gitattributes', '.gitignore', 'installer\FullSight.iss', 'installer\build.ps1', 'installer\setup.ps1', 'installer\brand' |
     ForEach-Object { Remove-Item (Join-Path $stage $_) -Recurse -Force -ErrorAction SilentlyContinue }
 $version = (Select-String -Path (Join-Path $stage 'engine\collector.py') -Pattern '^VERSION = "([^"]+)"').Matches[0].Groups[1].Value
 
