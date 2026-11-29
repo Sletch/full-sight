@@ -101,7 +101,7 @@ def install(name: str, open_app: bool) -> None:
             winreg.SetValueEx(k, n, 0, winreg.REG_SZ, v)
         for n, v in {"NoModify": 1, "NoRepair": 1, "EstimatedSize": size // 1024}.items():
             winreg.SetValueEx(k, n, 0, winreg.REG_DWORD, v)
-    print("  Settings > Apps: Full Sight (uninstall it there)")
+    print(f"  Settings > Apps: {name} (uninstall it there)")
     if open_app:
         print("  Opening Full Sight. Windows asks if Python may make changes: Yes = full sight, No = LIMITED mode.")
         subprocess.Popen([POWERSHELL, "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", LAUNCH],

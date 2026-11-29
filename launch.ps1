@@ -102,7 +102,12 @@ try {
     if (-not $found) {
         $log = $dataDirs | ForEach-Object { Join-Path $_ 'engine.log' } | Where-Object { Test-Path $_ } | Select-Object -First 1
         $tail = if ($log) { (Get-Content $log -Tail 12) -join "`n" } else { '(no log yet)' }
-        Show-Message "Full Sight's engine did not start.`n`nLast lines of engine.log:`n`n$tail" 0x10
+        $hint = ''
+        if ($tail -match 'Application Control|Device Guard|Smart App Control') {
+            $hint = "`n`nWindows blocked part of Full Sight (Smart App Control or App Control: Full Sight isn't code-signed yet). " +
+                'Turn Smart App Control off in Windows Security > App & browser control > Smart App Control settings, then open Full Sight again.'
+        }
+        Show-Message "Full Sight's engine did not start.`n`nLast lines of engine.log:`n`n$tail$hint" 0x10
         exit 1
     }
     Open-Dashboard $found

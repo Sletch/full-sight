@@ -90,9 +90,18 @@ if ($LASTEXITCODE) { throw 'zipping FullSight.zip failed' }
 Copy-Item (Join-Path $PSScriptRoot 'setup.ps1') (Join-Path $dist 'setup.ps1') -Force
 if ($SignTool) { & $sign (Join-Path $dist 'setup.ps1') }
 
-# 7. The installer's terms page: TERMS.md as plain text, then the MIT License.
-$terms = (Get-Content (Join-Path $repo 'TERMS.md') -Raw) -replace '(?m)^#+\s*', '' -replace '\*\*', '' -replace '\[([^\]]+)\]\([^)]+\)', '$1'
-$terms = $terms.TrimEnd() + "`r`n`r`n`r`nMIT LICENSE`r`n`r`n" + (Get-Content (Join-Path $repo 'LICENSE') -Raw)
+# 7. The installer's terms page: TERMS.md as plain text, then the MIT License. Both are wrapped for an editor, so each
+#    paragraph and list item is joined back into one line and the installer's box wraps it.
+function Join-Paragraphs([string]$text) {
+    $out = [System.Collections.Generic.List[string]]::new()
+    foreach ($line in ($text -replace "`r", '') -split "`n") {
+        if ($out.Count -and $out[$out.Count - 1].Trim() -and $line.Trim() -and $line -notmatch '^\s*- ') { $out[$out.Count - 1] += ' ' + $line.Trim() }
+        else { $out.Add($line.TrimEnd()) }
+    }
+    ($out -join "`r`n").Trim()
+}
+$md = (Get-Content (Join-Path $repo 'TERMS.md') -Raw) -replace '(?m)^#+\s*', '' -replace '\*\*', '' -replace '`', '' -replace '\[([^\]]+)\]\([^)]+\)', '$1'
+$terms = (Join-Paragraphs $md) + "`r`n`r`n`r`n" + (Join-Paragraphs (Get-Content (Join-Path $repo 'LICENSE') -Raw)) + "`r`n"
 Set-Content (Join-Path $repo 'build\terms.txt') $terms -Encoding UTF8
 
 # 8. Pack it, stamped with the engine's version.

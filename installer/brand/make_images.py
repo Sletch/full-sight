@@ -12,6 +12,7 @@ Writes:
   installer/brand/wizard-200.png        (the same, for high-DPI screens)
   installer/brand/wizard-small-100.png  the small picture in the corner of every other page
   installer/brand/wizard-small-200.png
+  docs/img/banner.png                 the README's banner: the eye, the name, what it is, signed with the arch
 
 The arch is Sletcher Systems' logo, as the company's branding kit draws it: white stones and a mint keystone on the
 dark ground. The Sletcher Systems name and the arch are the company's marks; the MIT License covers Full Sight's code,
@@ -63,6 +64,17 @@ def wizard() -> str:
             f'<text x="{w / 2}" y="300" text-anchor="middle" font-family="Helvetica" font-size="9.5" fill="{MUTED}">SOC + NOC for one Windows PC</text></svg>')
 
 
+def banner() -> str:
+    """The README's banner, 1280x320 (the eye goes on top, at 110, 85, 150 wide - see main)."""
+    w, h = 1280, 320
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+            f'<rect width="{w}" height="{h}" fill="{GROUND}"/>'
+            f'<text x="300" y="148" font-family="Helvetica" font-weight="bold" font-size="76" fill="{INK}">FULL <tspan fill="{MINT}">SIGHT</tspan></text>'
+            f'<text x="303" y="194" font-family="Helvetica" font-size="25" fill="{MUTED}">Real-time security and network dashboard for one Windows PC</text>'
+            f'{arch(STONES, 303, 232, 28)}'
+            f'<text x="341" y="256" font-family="Helvetica" font-weight="bold" font-size="18" fill="{INK}">Sletcher Systems</text></svg>')
+
+
 def draw(svg: str, px_w: int, px_h: int | None = None) -> Image.Image:
     page = fitz.open(stream=svg.encode("utf8"), filetype="svg")[0]
     zoom = px_w / page.rect.width
@@ -84,7 +96,12 @@ def main() -> None:
     for scale in (1, 2):
         draw(wizard(), 202 * scale).convert("RGB").save(BRAND / f"wizard-{scale}00.png", optimize=True)
         draw(tile(STONES), 58 * scale).save(BRAND / f"wizard-small-{scale}00.png", optimize=True)
-    print("wrote fullsight.ico, setup.ico, wizard-100/200.png, wizard-small-100/200.png")
+    b = draw(banner(), 2560).convert("RGBA")  # drawn at twice the size, for sharp high-DPI screens
+    e = draw(eye, 300)
+    b.alpha_composite(e, (220, 170))
+    (ROOT / "docs" / "img").mkdir(parents=True, exist_ok=True)
+    b.convert("RGB").save(ROOT / "docs" / "img" / "banner.png", optimize=True)
+    print("wrote fullsight.ico, setup.ico, wizard-100/200.png, wizard-small-100/200.png, docs/img/banner.png")
 
 
 if __name__ == "__main__":

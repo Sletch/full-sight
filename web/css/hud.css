@@ -89,7 +89,7 @@ kbd { font: 10px var(--mono); color: var(--muted); border: 1px solid var(--line2
 .brand .title .ver:empty { display: none; }
 .brand .sub { color: var(--muted); font-size: 11px; letter-spacing: .06em; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.vitals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, .8fr); gap: 10px; min-width: 0; }
+.vitals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(124px, .8fr); gap: 10px; min-width: 0; }
 .vital {
   position: relative; height: 56px; padding: 6px 10px 6px 10px; border-radius: 8px; overflow: hidden;
   background: rgba(16, 24, 40, .85); border: 1px solid var(--line);
@@ -101,10 +101,10 @@ kbd { font: 10px var(--mono); color: var(--muted); border: 1px solid var(--line2
 .vital .vbar { position: absolute; left: 10px; right: 10px; bottom: 6px; height: 4px; background: #182238; border-radius: 4px; overflow: hidden; }
 .vital .vbar i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--accent); transition: width .5s ease, background .5s; }
 .vital canvas.vspark { position: absolute; right: 6px; top: 6px; width: 46%; height: 34px; opacity: .9; }
-.vital.counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 6px 8px; }
+.vital.counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 6px 6px; }
 .vital.counts div { text-align: center; }
 .vital.counts b { display: block; font-size: 17px; font-weight: 600; line-height: 1.15; }
-.vital.counts span { font-size: 9.5px; letter-spacing: .14em; color: var(--muted); }
+.vital.counts span { font-size: 9.5px; letter-spacing: .08em; color: var(--muted); }
 
 .hud-right { display: flex; align-items: center; gap: 10px; }
 .hp { width: 150px; }

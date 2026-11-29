@@ -1,75 +1,169 @@
-# FULL SIGHT
+<p align="center">
+  <img src="docs/img/banner.png" alt="Full Sight: real-time security and network dashboard for one Windows PC, by Sletcher Systems" width="100%">
+</p>
 
-```
-   ______      ____   _____ _       __    __
-  / ____/_  __/ / /  / ___/(_)___ _/ /_  / /_
- / /_  / / / / / /   \__ \/ / __ `/ __ \/ __/
-/ __/ / /_/ / / /   ___/ / / /_/ / / / / /_
-/_/    \__,_/_/_/   /____/_/\__, /_/ /_/\__/
-                          /____/   SOC + NOC for this PC
-```
+<p align="center">
+  <a href="https://github.com/Sletch/full-sight/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Sletch/full-sight?label=release&color=7FE3D8"></a>
+  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-9AA3AE"></a>
+  <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-2EA043">
+</p>
 
-A real-time **security + network operations centre for one Windows PC**: Task Manager on super-buff mode, with a
-game-HUD dashboard. It shows every process and what it *means*, every port and connection, live traffic, pings,
-SSH activity, service changes and a threat level, all from one window. Then it helps you fix what it finds, and
-most fixes can be undone with one click, and the few that can't are marked ONE-WAY before you confirm. It is built for old hardware: it is light on CPU, and needs no database and no cloud account.
+Full Sight is a **security + network operations centre for one Windows PC**: Task Manager on super-buff mode,
+with a game-HUD dashboard.
 
-Nothing leaves your PC. The engine listens on `127.0.0.1` only.
+- **See everything, in plain English.** Every process and what it *means*, every open door and connection, live
+  traffic, pings, start-up items, services and a threat level, all in one window.
+- **Fix what it finds.** It changes nothing until you confirm. Every fix is backed up and logged, most can be undone
+  with one click, and the few that can't are marked ONE-WAY before you confirm.
+- **Light, local and free.** It's built for old hardware. There's no database, no account and no telemetry. The
+  engine listens on `127.0.0.1` only, and nothing about you leaves your PC.
 
-> **Windows 10 / 11 only, for now.** Full Sight talks to Windows directly (services, firewall, registry, event
-> log), so it doesn't run on macOS or Linux. Linux support is planned, see the roadmap below.
+![HQ: the threat level, the program hitting the CPU hardest, alerts, the kill feed, CPU, RAM, incoming connections and ping](docs/img/hq.png)
+
+> **Windows 10 / 11 only, for now.** Full Sight talks to Windows directly (services, firewall, registry, event log),
+> so it doesn't run on macOS or Linux. Linux support is on the roadmap.
 >
-> **Early days, built in public.** It runs every day on the PC it was built on, and is being tested on more.
-> Issues and ideas are welcome.
+> **Built in public.** It runs every day on the PC it was built on, and is being tested on more. Issues and ideas
+> are welcome.
 
 ## Install
 
-**The easy way:** download **[FullSightSetup.exe](https://github.com/Sletch/full-sight/releases/latest/download/FullSightSetup.exe)**
-(Windows 10/11, 64-bit) and run it. It brings its own Python, so there is nothing else to install.
+There are two ways in. Both bring their own Python, so there's nothing else to install.
 
-- **"Windows protected your PC"?** The installer isn't code-signed yet, so SmartScreen warns about it. Click
-  **More info**, then **Run anyway**. Each [release](https://github.com/Sletch/full-sight/releases) lists the
-  file's SHA-256 if you want to check your download.
-- **Start when I sign in** (ticked by default) starts the engine in the background when you sign in, with admin
-  rights and no prompt. The **Full Sight** Start-menu shortcut then just opens the dashboard. Closing the
-  dashboard leaves this engine running; **⏻** stops it until your next sign-in.
-- **Uninstall** from Windows Settings > Apps. It removes the start-up task and Full Sight's own firewall rules,
-  and asks before deleting your data (undo journal, backups, settings). **Undo any fixes you want back, in the
-  CHANGES tab, before you uninstall.**
+### The copy-paste way (any PC, no admin)
 
-**From source:** install **Python 3.10+**, run `pip install -r requirements.txt`, then double-click
-`FullSight.bat`.
+This one also works where Windows blocks installers it doesn't know (Smart App Control).
 
-**Versions:** the dashboard shows its version next to the logo, and [CHANGELOG.md](CHANGELOG.md) says what
-changed in each one.
+1. Press **Start**, type **PowerShell** and press **Enter**. A normal window is fine: you don't need *Run as
+   administrator*.
+2. Copy this line, paste it into the PowerShell window (right-click pastes) and press **Enter**:
 
-## Start / stop
+   ```powershell
+   irm https://github.com/Sletch/full-sight/releases/latest/download/setup.ps1 | iex
+   ```
 
-| | |
-|---|---|
-| **Start** | Double-click **`FullSight.bat`** (installed: the **Full Sight** Start-menu shortcut). Windows asks *"Do you want to allow this app to make changes?"*: **Yes** = full sight (admin: packet radar, every process's details, fixes). **No** = LIMITED mode, which still works with fewer details. |
-| **Use** | The dashboard opens as its own app window in your default browser. It is the **only** window. The engine runs without one. |
-| **Stop** | Close the dashboard window and the engine stops by itself about a minute later. The **⏻** button stops it straight away. |
-| **Re-open** | Double-click `FullSight.bat` again. If the engine is still running it just opens the window. |
+3. When it says **Done**, Full Sight opens. Windows asks whether Python may make changes:
+   - **Yes** gives full sight (admin);
+   - **No** starts it in LIMITED mode.
 
-Chrome, Edge, Brave or Vivaldi (as your *default* browser) opens Full Sight as an app window with no tabs and no
-address bar. Any other browser gets a normal tab. Full Sight never opens a browser you don't use.
+After that, open **Full Sight** from the Start menu.
+
+- **To update,** paste the same line again. Your data stays.
+- **To uninstall,** go to Settings > Apps > Full Sight > Uninstall.
+
+<details>
+<summary><b>What that line does</b></summary>
+
+- `irm` downloads [`setup.ps1`](installer/setup.ps1) from the latest release, and `iex` runs it.
+- It downloads `FullSight.zip` from the same release (Full Sight and its own Python, about 11 MB) with Windows' own
+  `curl`. Windows' own `tar` unpacks it into `%LOCALAPPDATA%\Programs\Full Sight`.
+- [`setup.py`](installer/setup.py), run by that Python, adds a Start-menu shortcut and a Settings > Apps entry, then
+  opens Full Sight.
+- It needs no admin, and nothing is set to start with Windows.
+- Each [release](https://github.com/Sletch/full-sight/releases) lists the SHA-256 of every file.
+
+</details>
+
+### The installer
+
+Download **[FullSightSetup.exe](https://github.com/Sletch/full-sight/releases/latest/download/FullSightSetup.exe)**
+(Windows 10/11, 64-bit) and run it. It installs Full Sight in Program Files for everyone on the PC.
+
+- **Start when I sign in** (ticked by default) starts the engine in the background when you sign in. It runs with
+  admin rights, with no prompt each time.
+  - The **Full Sight** Start-menu shortcut then just opens the dashboard.
+  - Closing the dashboard leaves this engine running, and **⏻** stops it until your next sign-in.
+- **To uninstall,** go to Windows Settings > Apps.
+  - It removes the start-up task and Full Sight's firewall rules.
+  - It asks before deleting your data (undo journal, backups, settings).
+  - **Undo any fixes you want back, in the CHANGES tab, before you uninstall.**
+
+**If Windows warns you about the installer:** Full Sight isn't code-signed yet. Signing needs a paid certificate,
+and it's on the roadmap.
+
+- **"Windows protected your PC"** (SmartScreen): click **More info**, then **Run anyway**.
+- **"Smart App Control blocked an app that may be unsafe"**: Smart App Control blocks unsigned installers and has
+  no per-app override. Use the copy-paste way instead.
+
+### From source
+
+Install **Python 3.10+** and run `pip install -r requirements.txt`. Then double-click `FullSight.bat`.
+
+**Versions:** the dashboard shows its version next to the logo, and [CHANGELOG.md](CHANGELOG.md) says what changed
+in each one.
+
+## A quick tour
+
+*These screenshots come from a real PC running in LIMITED mode. Its name, addresses and hardware are anonymised.*
+
+### PROCS: every process, in plain English
+
+![PROCS: every process with its type, CPU, RAM, disk and a safety rating, and six ordinary apps ticked by SELECT SAFE TO END](docs/img/procs.png)
+
+- **Every process gets a plain-English name,** a publisher and path check, and its CPU, RAM, disk and network use.
+- **Helper copies are told apart by role.** That covers Chrome tabs, WebView2, `dllhost`, `conhost` and the rest.
+  Every `svchost.exe` is labelled with the services it hosts and checked for impostors.
+- **SLOW** lowers a process's priority, and **NORMAL** puts it back.
+- **END SELECTED** ends everything you tick, after one confirm.
+- **SELECT SAFE TO END** ticks the ordinary background apps for you.
+  - Windows' own processes, security software, VPNs and anything that runs a service are never picked.
+  - The engine skips them even if they were ticked.
+
+### AVIARY: your network as a city
+
+![AVIARY: this PC as a tower with a floor per program, the places it talks to as buildings, and the conversations underneath](docs/img/aviary.png)
+
+- This PC is a tower, with a floor per program and a window per port.
+- Each place it talks to is a building, and packets fly between them as pigeons.
+- Click any pigeon, window, floor or building to inspect its traffic live (packet headers only).
+
+### PORTS: every door into this PC
+
+![PORTS: every program with an open door, Fortress, who is knocking, and the whitelist](docs/img/ports.png)
+
+- Every door into this PC is listed under the program that opened it.
+- **Fortress** shuts every door that isn't on your whitelist in one click, using Windows Firewall rules you can
+  remove again.
+
+### SECURITY: the checks that matter
+
+![SECURITY posture: the hosts file, DNS servers, firewall, antivirus, Remote Desktop, SMBv1, UAC and the other checks](docs/img/security.png)
+
+- **POSTURE** runs the checks that matter: firewall, antivirus, Remote Desktop, SMBv1, UAC, sign-in hijacks,
+  accounts and more.
+- Alerts, start-up items, scheduled tasks, services, SSH keys and accounts each get a tab of their own.
+
+### SERVICES: switch off what you don't use
+
+![SERVICES: questions about how you use this PC, then the Service Advisor's suggestions and the services already off](docs/img/services.png)
+
+- **The Service Advisor asks how you use this PC,** for example "Do you print?" or "Do you use Bluetooth?".
+- **It then suggests which Windows services you can switch off.** It does it gently: stopped and set to Manual,
+  never forced.
 
 ## The tabs
 
 | Tab | What it does |
 |---|---|
-| **HQ** | The overview: the threat level (BOSS FIGHT), top hogs, alerts, the kill feed, RAM, incoming connections and ping. The **ONE BUTTON tune-up** lives here (see below). |
-| **PROCS** | Every process with a plain-English meaning, a publisher and path check, CPU, RAM, I/O and network. Helper copies (Chrome tabs, WebView2, `dllhost`, `conhost`...) are told apart by role. Every `svchost.exe` is labelled with the service it hosts and checked for impostors. |
-| **AVIARY** | Your network as a city: this PC is a tower (a floor per program, a window per port), each place it talks to is a building, and packets fly between them as pigeons. Click one to inspect its traffic live (packet headers only). |
-| **PORTS** | Every door into this PC. **Fortress** shuts every door that isn't on your whitelist in one click, using Windows Firewall rules you can remove again. |
-| **SECURITY** | Alerts, security posture, startup items, scheduled tasks, services, SSH keys and accounts. |
-| **SERVICES** | The Service Advisor: answer a few questions ("do you use Bluetooth?") and it suggests which Windows services you can switch off, gently (stopped and set to Manual, never forced). |
-| **CLEANUP** | Caches, leftover folders, unused apps and broken startup entries. Tick what you want gone. Everything goes to a same-drive quarantine first, so you can put it back. |
+| **HQ** | The overview: the threat level, BOSS FIGHT (the program hitting your CPU hardest), top hogs, alerts, the kill feed, CPU, RAM, incoming connections and ping. The **ONE BUTTON tune-up** lives here (see below). |
+| **PROCS** | Every process, what it is and whether it's safe to end. END SELECTED ends several at once. |
+| **AVIARY** | Your network as a city, live. |
+| **PORTS** | Every door into this PC, and **Fortress** to shut the ones you don't need. |
+| **SECURITY** | Alerts, security posture, start-up items, scheduled tasks, services, SSH keys and accounts. |
+| **SERVICES** | The Service Advisor. |
+| **CLEANUP** | Caches, leftover folders, unused apps and broken start-up entries. Tick what you want gone. Everything goes to a same-drive quarantine first, so you can put it back. |
 | **RECORDS** | 24 hours of CPU, boots and crashes, what starts with Windows, what came back after you ended it, and who caused each spike. |
-| **BALANCE** | Foreground Boost (the app you're using gets the CPU first), the pressure map, and the Old-PC Doctor: one-click fixes for slow PCs. |
-| **SAFE ROOM** | Open a sketchy website in Windows Sandbox, a throwaway Windows that is wiped when you close it. Needs Windows 10/11 Pro. |
+| **BALANCE** | Foreground Boost (the app you're using gets the CPU first), the pressure map, and the Old-PC Doctor's one-click fixes for slow PCs. |
+| **SAFE ROOM** | Opens a sketchy website in Windows Sandbox, a throwaway Windows that is wiped when you close it. It needs Windows 10/11 Pro. |
 | **CHANGES** | Every change Full Sight has made, with one-click undo. |
+
+**The top bar is all shortcuts.** Click any part of it to open the tab behind it:
+
+- **CPU, RAM and DISK** open PROCS, sorted by that.
+- **NETWORK and CONNS** open the AVIARY.
+- **DOORS** opens PORTS, **SYSTEM HP** opens BALANCE and **THREAT** opens SECURITY.
+- **The PC name** opens *This PC*: its hardware, Windows and network at a glance.
 
 ### ONE BUTTON tune-up
 
@@ -80,8 +174,54 @@ For when you just want your PC faster. It scans, then shows one checklist:
 - services you said you don't need;
 - Foreground Boost.
 
-Untick anything you want to keep, press go, and watch each step tick off. It skips the shader cache on purpose,
-because games stutter while that rebuilds. Every step lands in CHANGES, so you can undo it.
+Untick anything you want to keep, press go, and watch each step tick off. Every step lands in CHANGES, so you can
+undo it. It skips the shader cache on purpose, because games stutter while that rebuilds.
+
+## Questions
+
+### What's the packet radar?
+
+The packet radar is Full Sight's packet counter, and it needs admin.
+
+- It reads the headers of the packets going in and out (who, which port, how big), never their contents.
+- It has no screen of its own. It feeds the AVIARY's real traffic (UDP included), HQ's INCOMING card (who is
+  knocking) and the inspector.
+- In LIMITED mode it's off, and those show connections only.
+- The status bar says whether it's on. Click it to open the AVIARY.
+
+### Should I end the processes I don't need?
+
+A normal Windows PC runs 150 to 250 processes, and most of them are small. Ending them frees a little memory, but
+only for a while. Windows restarts its own processes, and apps' updaters and helpers come back at the next start.
+
+These are what last:
+
+- **SERVICES:** answer the questions and switch off the services you don't use. They stay off.
+- **Start-up items** (SECURITY > STARTUP, and RECORDS): stop apps starting with Windows.
+- **CLEANUP:** remove the apps you don't use at all.
+
+END SELECTED is for right now, for example when a game needs the memory or something misbehaves.
+
+### Can I undo a priority change?
+
+Yes:
+
+- SLOW and RAISE are marked SLOWED or RAISED wherever that program shows. A button puts its priority back where it
+  was.
+- The kill feed shows **UNDO** next to a priority change you made, while it's still in effect.
+- Windows forgets priority when the program closes anyway.
+
+## Start / stop
+
+| | |
+|---|---|
+| **Start** | Open **Full Sight** from the Start menu (from source: double-click **`FullSight.bat`**). Windows asks *"Do you want to allow this app to make changes?"*: **Yes** = full sight (admin: packet radar, every process's details, fixes). **No** = LIMITED mode, which still works with fewer details. |
+| **Use** | The dashboard opens as its own app window in your default browser. It is the **only** window. The engine runs without one. |
+| **Stop** | Close the dashboard window and the engine stops by itself about a minute later. The **⏻** button stops it straight away. |
+| **Re-open** | Open it from the Start menu again. If the engine is still running, it just opens the window. |
+
+Chrome, Edge, Brave or Vivaldi (as your *default* browser) opens Full Sight as an app window with no tabs and no
+address bar. Any other browser gets a normal tab. Full Sight never opens a browser you don't use.
 
 ## Safety design
 
@@ -90,21 +230,28 @@ because games stutter while that rebuilds. Every step lands in CHANGES, so you c
 - **The browser is never run elevated.** Only the engine gets admin.
 - **Offered fixes only.** The engine applies a fix only if it offered that exact fix itself (same action, same
   target). Another program on your PC can't use the admin engine to change something Full Sight never found.
-- **You confirm every fix, and every fix has an undo.** Each one is shown first, backed up first (registry export,
-  task XML or the old values) and journaled in `data/changes.json` with the exact steps to reverse it.
-- **VPN apps are hands-off.** WireGuard, Tailscale, ZeroTier, OpenVPN, NordVPN, Proton VPN, Mullvad and the other
-  common VPN apps are never stopped, blocked, quarantined or uninstalled, so you can't lock yourself out of your
-  own remote access. Firewall rules leave the mesh-VPN address range (`100.64.0.0/10`) alone. A program only gets
-  this treatment if it runs from where VPNs install, so borrowing a VPN's file name doesn't work.
-- **Antivirus is never removed.** Antivirus folders are never quarantined or called leftovers. Use the vendor's
-  own removal tool, because antivirus leaves drivers behind that a plain delete can't remove safely.
-- **Full Sight watches itself.** It measures its own CPU use. If it stays over its limit for a while, it steps
-  down from TURBO to NORMAL to ECO. The dashboard does the same: if drawing gets busy, it slows its animations
-  to half speed (CALM). The FOOTPRINT card in BALANCE shows what Full Sight costs.
+- **You confirm every fix.** Each one is shown first and backed up first (registry export, task XML or the old
+  values). It's then journaled in `data/changes.json` with the exact steps to reverse it. Most fixes can be undone
+  with one click, and the few that can't are marked ONE-WAY before you confirm.
+- **Ending in bulk never takes what keeps Windows running.** END SELECTED skips Windows' own processes, security
+  software, VPNs and anything that runs a service, even if they were ticked. The engine checks each one.
+- **VPN apps are hands-off.** WireGuard, ZeroTier, OpenVPN, NordVPN, Proton VPN, Mullvad and the other common VPN
+  apps are never stopped, blocked, quarantined or uninstalled.
+  - That way you can't lock yourself out of your own remote access.
+  - Firewall rules leave the mesh-VPN address range (`100.64.0.0/10`) alone.
+  - A program only gets this treatment if it runs from where VPNs install, so borrowing a VPN's file name doesn't
+    work.
+- **Antivirus is never removed.** Antivirus folders are never quarantined or called leftovers. Use the vendor's own
+  removal tool, because antivirus leaves drivers behind that a plain delete can't remove safely.
+- **Full Sight watches itself.**
+  - It measures its own CPU use. If that stays over its limit for a while, it steps down from TURBO to NORMAL to
+    ECO.
+  - If the dashboard gets busy drawing, it slows its animations to half speed (CALM).
+  - The FOOTPRINT card in BALANCE shows what Full Sight costs.
 - **Packet headers only.** The packet radar never stores, parses or sends payloads.
-- **No telemetry, no accounts.** The only traffic Full Sight starts itself is pings (your router, `1.1.1.1` and
-  `8.8.8.8`, for the latency heartbeat) and reverse-DNS lookups for addresses your PC is already talking to.
-  VirusTotal only opens in your browser when you click it, and only the file's SHA-256 fingerprint goes there.
+- **It works where Windows locks PowerShell down.** On PCs with App Control or Smart App Control, PowerShell can be
+  held in Constrained Language mode. The launcher, the copy-paste setup and every fix's script stay within what
+  that mode allows, and a test checks it.
 
 ### Your own keep list
 
@@ -120,6 +267,18 @@ itself. To protect more, create `data/keep.json`:
 
 Apps installed in those folders, or whose name contains one of those words, are never offered for removal. The
 file stays on your PC.
+
+## Terms and privacy
+
+[TERMS.md](TERMS.md) has the terms in plain language. In short:
+
+- Full Sight is free: no account, adverts or telemetry.
+- You use it at your own risk, under the MIT License.
+- Only these leave your PC:
+  - pings to your router, `1.1.1.1` and `8.8.8.8`, for the PING card;
+  - reverse-DNS lookups for the addresses your PC already talks to;
+  - VirusTotal, which opens in your browser only when you click it. It gets the file's SHA-256 fingerprint, never
+    the file.
 
 ## Files
 
@@ -141,29 +300,43 @@ engine/
   records.py       the 24-hour diary behind RECORDS
   saferoom.py      Windows Sandbox launcher
 web/               the dashboard (HTML/CSS/JS, no build step)
+installer/
+  setup.ps1        the copy-paste setup (irm ... | iex)
+  setup.py         its second half: Start-menu shortcut, Settings > Apps entry, uninstall
+  FullSight.iss    the installer (Inno Setup 6)
+  build.ps1        builds FullSightSetup.exe, FullSight.zip and setup.ps1
+  startup.ps1      the installer's start-at-sign-in task
+  brand/           the installer's icon and pictures (make_images.py draws them)
+docs/img/          the pictures in this README
 tests/             python tests/run_all.py
 data/              created at run time: logs, undo journal, backups, quarantine list (never shared)
+TERMS.md           the terms, in plain language
 ```
 
 ## Troubleshooting
 
-- **"Engine offline" / splash says "not answering"**: double-click `FullSight.bat`. The page reconnects by itself.
-- **Nothing happens on double-click**: read `data/engine.log`. If Python or psutil is missing, the launcher
-  tells you in a pop-up.
-- **A fix says "needs admin"**: close Full Sight, start it with `FullSight.bat` and click **Yes** on the
-  Windows prompt.
-- **Developer / console mode**: `python server.py --no-browser --port 1990 --data data-dev` runs a separate
-  copy in a terminal with live output and its own data folder. It never interferes with the one
-  `FullSight.bat` starts.
+- **"Engine offline", or the splash says "not answering":** open Full Sight from the Start menu again (from source:
+  `FullSight.bat`). The page reconnects by itself.
+- **Nothing happens when you open it:** read `data/engine.log` (copy-paste install:
+  `%LOCALAPPDATA%\Programs\Full Sight\data\engine.log`). If Python or psutil is missing, the launcher tells you.
+- **A message opened in Notepad:** on PCs with App Control or Smart App Control, Windows doesn't allow PowerShell
+  message boxes, so Full Sight's messages open in Notepad instead.
+- **"Windows blocked part of Full Sight":** Smart App Control can still block a file Full Sight brings with it,
+  because it isn't code-signed yet.
+  1. Turn Smart App Control off: Windows Security > App & browser control > Smart App Control settings.
+  2. Open Full Sight again.
+  - On Windows 11 builds from April 2026 on, you can turn it back on later.
+- **A fix says "needs admin":** close Full Sight, open it again and click **Yes** on the Windows prompt.
+- **Developer / console mode:** `python server.py --no-browser --port 1990 --data data-dev` runs a separate copy in
+  a terminal, with live output and its own data folder. It never interferes with the copy the Start menu opens.
 
 ## Roadmap
 
-- **Installer** (`FullSightSetup.exe`): bundles Python, puts Full Sight in Program Files, offers *Start with
-  Windows*, and uninstalls cleanly (it offers to put back anything still in quarantine).
-- **Code signing**, so Windows SmartScreen doesn't warn on download.
+- **Code signing,** so Windows stops warning about the installer and Smart App Control lets it run.
 - **Linux support.**
 - More tests, and more processes in the knowledge base.
 
 ## License
 
-MIT. See `LICENSE`.
+MIT, see [LICENSE](LICENSE). The Sletcher Systems name and keystone logo are the company's marks and aren't covered
+by it, see [TERMS.md](TERMS.md).
