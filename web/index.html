@@ -15,27 +15,27 @@
  / /_  / / / / / /   \__ \/ / __ `/ __ \/ __/
 / __/ / /_/ / / /   ___/ / / /_/ / / / / /_
 /_/    \__,_/_/_/   /____/_/\__, /_/ /_/\__/
-                          /____/</pre><div class="splash-sub">SOC + NOC FOR THIS PC <span id="fs-ver-splash"></span></div><div class="splash-msg" id="splash-msg">waking the engine&hellip;</div></div>
+                          /____/</pre><div class="splash-sub">SOC + NOC FOR THIS PC <span id="fs-ver-splash"></span></div><div class="splash-by">by Sletcher Systems</div><div class="splash-msg" id="splash-msg">waking the engine&hellip;</div></div>
 <div id="bg"></div>
 
 <header id="hud">
-  <div class="brand">
+  <div class="brand" role="button" tabindex="0" title="This PC: hardware, Windows and network at a glance">
     <svg class="eye" viewBox="0 0 64 64" aria-hidden="true">
       <path d="M5 32C16 14 48 14 59 32 48 50 16 50 5 32Z" fill="none" stroke="#38d6f5" stroke-width="3"/>
       <g class="iris"><circle cx="32" cy="32" r="10" fill="#0d1422" stroke="#9b8cff" stroke-width="3"/><circle cx="32" cy="32" r="4" fill="#38d6f5"/></g>
     </svg>
-    <div style="min-width:0"><div class="title">FULL<span>SIGHT</span><b class="ver" id="fs-ver" title="Full Sight version - CHANGELOG.md says what changed"></b></div><div class="sub" id="host-sub">connecting to the engine...</div></div>
+    <div style="min-width:0"><div class="title">FULL<span>SIGHT</span><b class="ver" id="fs-ver" title="Full Sight version - CHANGELOG.md says what changed"></b></div><div class="by">by Sletcher Systems</div><div class="sub" id="host-sub">connecting to the engine...</div></div>
   </div>
   <div class="vitals">
-    <div class="vital"><div class="vl">CPU</div><div class="vv" id="hv-cpu">-</div><canvas class="vspark" id="s-cpu"></canvas><div class="vbar"><i id="b-cpu"></i></div></div>
-    <div class="vital"><div class="vl">RAM</div><div class="vv" id="hv-ram">-</div><canvas class="vspark" id="s-ram"></canvas><div class="vbar"><i id="b-ram"></i></div></div>
-    <div class="vital"><div class="vl">NETWORK &darr;</div><div class="vv" id="hv-net" style="font-size:16px">-</div><canvas class="vspark" id="s-net"></canvas><div class="vbar"><i id="b-net"></i></div></div>
-    <div class="vital"><div class="vl">DISK</div><div class="vv" id="hv-disk" style="font-size:16px">-</div><canvas class="vspark" id="s-disk"></canvas><div class="vbar"><i id="b-disk"></i></div></div>
-    <div class="vital counts"><div><b id="c-proc">-</b><span>PROCS</span></div><div><b id="c-conn">-</b><span>CONNS</span></div><div><b id="c-port">-</b><span>DOORS</span></div></div>
+    <div class="vital" data-go="procs:cpu" role="button" tabindex="0" title="Processes, busiest CPU first"><div class="vl">CPU</div><div class="vv" id="hv-cpu">-</div><canvas class="vspark" id="s-cpu"></canvas><div class="vbar"><i id="b-cpu"></i></div></div>
+    <div class="vital" data-go="procs:ram" role="button" tabindex="0" title="Processes, biggest RAM first"><div class="vl">RAM</div><div class="vv" id="hv-ram">-</div><canvas class="vspark" id="s-ram"></canvas><div class="vbar"><i id="b-ram"></i></div></div>
+    <div class="vital" data-go="net" role="button" tabindex="0" title="The AVIARY: who your PC is talking to"><div class="vl">NETWORK &darr;</div><div class="vv" id="hv-net" style="font-size:16px">-</div><canvas class="vspark" id="s-net"></canvas><div class="vbar"><i id="b-net"></i></div></div>
+    <div class="vital" data-go="procs:disk" role="button" tabindex="0" title="Processes, busiest disk first"><div class="vl">DISK</div><div class="vv" id="hv-disk" style="font-size:16px">-</div><canvas class="vspark" id="s-disk"></canvas><div class="vbar"><i id="b-disk"></i></div></div>
+    <div class="vital counts"><div data-go="procs" role="button" tabindex="0" title="Every process"><b id="c-proc">-</b><span>PROCS</span></div><div data-go="net" role="button" tabindex="0" title="Open connections, in the AVIARY"><b id="c-conn">-</b><span>CONNS</span></div><div data-go="ports" role="button" tabindex="0" title="Doors: programs listening for connections"><b id="c-port">-</b><span>DOORS</span></div></div>
   </div>
   <div class="hud-right">
-    <div class="hp"><div class="hp-top"><span class="hp-l">SYSTEM HP</span><b id="hp-v">-</b></div><div class="hp-bar"><i id="hp-b"></i></div></div>
-    <div class="threat" id="threat"><div><div class="tl">THREAT</div><div class="tv" id="threat-v">-</div></div>
+    <div class="hp" data-go="bal" role="button" tabindex="0" title="BALANCE: what is slowing this PC down"><div class="hp-top"><span class="hp-l">SYSTEM HP</span><b id="hp-v">-</b></div><div class="hp-bar"><i id="hp-b"></i></div></div>
+    <div class="threat" id="threat" data-go="sec" role="button" tabindex="0"><div><div class="tl">THREAT</div><div class="tv" id="threat-v">-</div></div>
       <button class="btn lower" id="lower" title="Bring the threat level down one step at a time" hidden>LOWER &#9660;</button></div>
     <div class="modes" id="modes" title="How often Full Sight refreshes - ECO is kindest to an old CPU"><button data-m="eco">ECO</button><button data-m="normal">NORMAL</button><button data-m="turbo">TURBO</button></div>
     <button class="icon-btn" id="power" title="Stop Full Sight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg></button>

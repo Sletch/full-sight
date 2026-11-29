@@ -13,7 +13,7 @@
       <div class="col">
         <section class="panel"><div class="ph"><h2>ALERTS</h2><div class="ph-r"><button class="btn lower sm" id="hq-lower" hidden>LOWER THREAT &#9660;</button><button class="link" id="hq-rescan" data-tip="Re-run every security sweep now">RESCAN</button></div></div>
           <div class="alerts" id="hq-alerts" style="max-height:380px"></div></section>
-        <section class="panel"><div class="ph"><h2>KILL FEED</h2><span class="ph-sub">everything that just happened</span></div><div class="feed" id="hq-feed" style="max-height:230px"></div></section>
+        <section class="panel grow"><div class="ph"><h2>KILL FEED</h2><span class="ph-sub">everything that just happened</span></div><div class="feed fill" id="hq-feed"></div></section>
       </div>
       <div class="col">
         <section class="panel"><div class="ph"><h2>CPU <span class="love">&#9829;</span></h2><span class="ph-sub" id="hq-cpu-sub"></span><div class="ph-r"><button class="link" id="hq-24h" data-tip="24 hours of CPU, every spike and who caused it">24 H &#8250;</button></div></div><div id="hq-cpu"></div></section>
@@ -34,7 +34,9 @@
         if (g) return go(g.dataset.go);
         const b = e.target.closest('#hq-boss button[data-a]'), x = H.boss;
         if (b && x) {
-          if (b.dataset.a === 'slow') return slowProc(x.top[0]);
+          // The card stays still while the mouse is on it, so swap the button straight away when it worked.
+          if (b.dataset.a === 'slow') return slowProc(x.top[0]).then(j => { if (j.ok && b.isConnected) b.outerHTML = '<button class="btn go" data-a="restore">&#9650; BACK TO NORMAL</button>'; });
+          if (b.dataset.a === 'restore') return restoreProc(x.top[0]).then(j => { if (j.ok && b.isConnected) b.outerHTML = '<button class="btn slow" data-a="slow">SLOW IT DOWN</button>'; });
           if (x.n === 1) return endProc(x.top[0]);
           return runFix({ op: 'kill_name', label: `Banish all ${x.n} copies of ${x.fn}`, why: `Ends every ${x.name}. ${S.hello.safety[x.safe] || ''}`, risk: 'careful', undo: false, args: { name: x.name } });
         }
@@ -61,20 +63,21 @@
     const b = gs[0];
     H.boss = b;
     if (!b) return;
-    const c = cat(b.cat), ncpu = S.hello.host.ncpu || 1;
+    const c = cat(b.cat), ncpu = S.hello.host.ncpu || 1, pr = prioOf(b.top[0]);
     $('#hq-boss').innerHTML = `<div class="boss-top"><div class="crest" style="background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.2),transparent 60%),${c.color}"><span style="font-size:28px;color:#fff">&#9876;</span></div>
       <div class="who"><div class="lbl">CURRENT BOSS</div><div class="nm trunc">${esc(b.fn)}</div><div class="ttl">${esc(b.name)}${b.n > 1 ? ' &times;' + b.n : ''} &middot; ${esc(S.hello.boss[b.cat] || '')}</div></div></div>
       <div class="bar-row"><span class="k">CPU</span><div class="bossbar"><i style="width:${clamp(b.cpu * ncpu, 0, 100)}%"></i></div><span class="v">${b.cpu.toFixed(1)}% of CPU</span></div>
       <div class="bar-row"><span class="k">RAM</span><div class="bossbar ram"><i style="width:${clamp(b.ram / 2 ** 32 * 100, 0, 100)}%"></i></div><span class="v">${fmtB(b.ram)}</span></div>
       <div class="desc">${esc(b.d)}</div>
-      <div class="acts"><button class="btn slow" data-a="slow">SLOW IT DOWN</button><button class="btn danger" data-a="kill"${b.safe === 'crit' ? ' disabled' : ''}>BANISH${b.n > 1 ? ' ALL ' + b.n : ''}</button></div>
-      <div class="hint" style="margin-top:6px">${esc(S.hello.safety[b.safe] || '')}</div>`;
+      <div class="acts">${pr ? `<button class="btn go" data-a="restore" title="Set it back to ${PRIO_LABEL[pr[1]].toLowerCase()} priority, where it started">&#9650; BACK TO ${PRIO_LABEL[pr[1]]}</button>`
+        : '<button class="btn slow" data-a="slow">SLOW IT DOWN</button>'}<button class="btn danger" data-a="kill"${b.safe === 'crit' ? ' disabled' : ''}>BANISH${b.n > 1 ? ' ALL ' + b.n : ''}</button></div>
+      <div class="hint" style="margin-top:6px">${pr ? `You set it to ${PRIO_LABEL[pr[0]].toLowerCase()} priority. ` : ''}${esc(S.hello.safety[b.safe] || '')}</div>`;
   }
 
   function hogs(gs) {
     const top = gs.slice(0, 7), mx = Math.max(2, top.length ? top[0].cpu : 0);
     $('#hq-hogs').innerHTML = top.map((g, i) => `<div class="hog" data-tip="${esc(g.d)}"><div class="rank">${i + 1}</div>
-      <div style="min-width:0"><div class="nm"><span class="dot" style="background:${cat(g.cat).color}"></span><span class="t">${esc(g.fn)}</span>${g.n > 1 ? `<span class="x">&times;${g.n}</span>` : ''}</div>
+      <div style="min-width:0"><div class="nm"><span class="dot" style="background:${cat(g.cat).color}"></span><span class="t">${esc(g.fn)}</span>${g.n > 1 ? `<span class="x">&times;${g.n}</span>` : ''}${prioTag(g.top[0]) ? `<span class="pr">${prioTag(g.top[0])}</span>` : ''}</div>
       <div class="meter"><i style="width:${g.cpu / mx * 100}%;background:${cat(g.cat).color}"></i></div></div>
       <div class="val">${g.cpu.toFixed(1)}%<small>${fmtB(g.ram)}</small></div></div>`).join('');
     const by = {};

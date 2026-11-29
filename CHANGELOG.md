@@ -8,6 +8,45 @@ Every Full Sight release gets a version number, `MAJOR.MINOR.PATCH` ([semantic v
 
 The dashboard shows the running version next to the logo.
 
+## 1.1.0 - 2026-11-29
+
+- **Copy-paste setup, for PCs that block installers they don't know** (Smart App Control), or if you'd rather not run
+  one.
+  - Paste one line into PowerShell. It needs no admin:
+    `irm https://github.com/Sletch/full-sight/releases/latest/download/setup.ps1 | iex`
+  - It installs Full Sight for you only, in `%LOCALAPPDATA%\Programs\Full Sight`, with a Start-menu shortcut and a
+    Settings > Apps entry to uninstall it.
+  - Paste it again to update. Your data stays.
+- **Runs where Windows holds PowerShell in Constrained Language mode** (App Control, Smart App Control).
+  - The launcher, the copy-paste setup and every fix's script stay within what that mode allows.
+  - Where a message box isn't allowed, the message opens in Notepad.
+  - A new test runs the fix header and the PC doctor's probe in that mode.
+- **Priority both ways, with a way back.**
+  - The KILL FEED shows UNDO on a priority change you made.
+  - BOSS FIGHT, TOP HOGS and PROCS mark a changed priority SLOWED or RAISED, with a button back to where it was.
+- **END SELECTED in PROCS.**
+  - Tick several processes and end them all with one confirm.
+  - SELECT SAFE TO END ticks ordinary apps only.
+  - Windows' own processes, security software, VPNs and anything that runs a service are never picked. The engine
+    skips them even if asked.
+  - SLOW SELECTED lowers their priority instead.
+  - New DISK column and sort.
+- **Every part of the top bar is clickable.**
+  - CPU, RAM, DISK, NETWORK, the counts, the health bar and the threat level each open the tab behind them.
+  - The PC name opens This PC: hardware, Windows and network at a glance.
+- **The packet radar, explained.**
+  - It's Full Sight's packet counter, and it needs admin. It feeds the AVIARY, HQ's INCOMING card and the
+    inspector.
+  - Its status-bar item now says so and opens the AVIARY.
+- **HQ:** the KILL FEED fills its column and makes room when alerts arrive, so the columns end level.
+- **A calmer look:** flatter panels, no glows or scanlines. The name now reads "by Sletcher Systems".
+- **Branded installer.**
+  - It shows the Sletcher Systems keystone and a dark wizard.
+  - Shortcuts get the Full Sight icon.
+  - It has a terms page: TERMS.md, then the MIT License.
+- **TERMS.md:** plain-language terms. They say what Full Sight does on your PC and the little that leaves it.
+- **Build:** `build.ps1 -SignTool` signs every file once there's a code-signing certificate.
+
 ## 1.0.0 - 2026-11-29
 
 First public release.

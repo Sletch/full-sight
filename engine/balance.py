@@ -147,7 +147,7 @@ $sysnum = $null
 try { $sysnum = (Get-Partition -DriveLetter ($env:SystemDrive.TrimEnd(':')) -ErrorAction Stop | Get-Disk -ErrorAction Stop).Number } catch { }
 $o.disks = @(Get-PhysicalDisk | ForEach-Object { @{ n = "$($_.FriendlyName)"; media = "$($_.MediaType)"; bus = "$($_.BusType)"; size = [int64]$_.Size;
   id = "$($_.DeviceId)"; sys = ("$($_.DeviceId)" -eq "$sysnum") } })
-$o.ram = @(Get-CimInstance Win32_PhysicalMemory | ForEach-Object { @{ gb = [math]::Round($_.Capacity / 1GB); mhz = [int]$_.Speed; cfg = [int]$_.ConfiguredClockSpeed;
+$o.ram = @(Get-CimInstance Win32_PhysicalMemory | ForEach-Object { @{ gb = [int64]($_.Capacity / 1GB); mhz = [int]$_.Speed; cfg = [int]$_.ConfiguredClockSpeed;
   slot = "$($_.DeviceLocator)"; bank = "$($_.BankLabel)" } })
 try { $m = Get-MMAgent -ErrorAction Stop; $o.mma = @{ mc = [bool]$m.MemoryCompression; pc = [bool]$m.PageCombining } } catch { $o.mma = $null }
 $cs = Get-CimInstance Win32_ComputerSystem

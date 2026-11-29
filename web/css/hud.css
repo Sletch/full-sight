@@ -609,3 +609,53 @@ body.paused #hud::before { content: "PAUSED"; position: absolute; left: 50%; top
 button.busy { position: relative; color: transparent !important; }
 button.busy::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -8px 0 0 -8px; border-radius: 50%;
   border: 2px solid rgba(234, 240, 250, .3); border-top-color: #eaf0fa; animation: fsSpin .8s linear infinite; }
+
+/* ---------- 1.1: the cards in a column share its height, and the top bar is a way in ---------- */
+/* The last card in a column stretches to the bottom of the row (see .grid above). A card whose list should use that
+   room is .grow, its list .fill: the list takes whatever height the card gets and scrolls inside it, gives room back
+   when the cards above it grow (a new alert), and never makes the row taller than the columns beside it. */
+.panel.grow { display: flex; flex-direction: column; }
+.panel.grow > .fill { flex: 1 1 0; min-height: 170px; max-height: none; contain: size; }
+.brand { cursor: pointer; border-radius: 8px; }
+.brand:hover .title, .brand:focus-visible .title { color: #fff; }
+.brand .by { color: var(--muted); font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; margin-top: 5px; line-height: 1; }
+.brand .by + .sub { margin-top: 4px; }
+#hud [data-go] { cursor: pointer; }
+.vital[data-go] { transition: border-color .15s, background .15s; }
+.vital[data-go]:hover { border-color: var(--line2); background: var(--panel-hi); }
+.vital.counts > [data-go] { border-radius: 6px; padding: 2px 0; transition: background .15s; }
+.vital.counts > [data-go]:hover { background: rgba(255, 255, 255, .05); }
+.hp[data-go]:hover .hp-l, .threat[data-go]:hover .tl { color: var(--ink); }
+#hud [role=button]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#ticker .tk-go { cursor: pointer; text-decoration: underline dotted rgba(255, 255, 255, .35); text-underline-offset: 3px; }
+#ticker .tk-go:hover { color: var(--ink); }
+#splash .splash-by { font: 11px/1 var(--font); letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+.feed .ev .ev-undo { padding: 0 3px; font-size: 10.5px; letter-spacing: .1em; }
+
+/* ---------- 1.1 calm theme ----------
+   Over the HUD look above: near-black surfaces, thin 1px borders instead of glows, no scanlines, corner brackets or
+   coloured haze. The accent stays for data and state, and the state colours (good / warn / serious / critical) only
+   ever mean state. Delete this block to get the 1.0 look back. */
+:root {
+  --bg: #07090c; --bg2: #0b0e13; --panel: #0e1117; --panel-hi: #141821;
+  --line: rgba(255, 255, 255, .075); --line2: rgba(255, 255, 255, .14);
+  --grid: #1b1f27; --axis: #2a2f3a; --accent-dim: rgba(56, 214, 245, .1);
+}
+#bg { background: var(--bg); }
+#bg::after { display: none; }
+#hud { background: rgba(9, 11, 15, .97); box-shadow: none; }
+#hud::after { display: none; }
+#tabs { background: rgba(9, 11, 15, .97); }
+#tabs > button.on { border-color: var(--line2); }
+#tabs > button.on::before { box-shadow: none; }
+.brand .eye { filter: none; }
+.vital { background: var(--panel); }
+.vital .vbar { background: #1c2028; }
+.panel { background: var(--panel); box-shadow: none; }
+.panel::before, .panel::after { display: none; }
+.ph h2::before { width: 6px; height: 6px; border-radius: 1px; transform: none; box-shadow: none; }
+.chip-mini.live .dot { box-shadow: none; }
+::-webkit-scrollbar-thumb { background: #232833; }
+::-webkit-scrollbar-thumb:hover { background: #303746; }
+#splash { background: var(--bg); }
+#splash pre { text-shadow: none; animation: none; }

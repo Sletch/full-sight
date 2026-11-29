@@ -309,7 +309,8 @@ async function runFix(f, aid, quiet) {
   const btn = document.activeElement;  // the button you clicked - the confirm box takes focus next
   if (!quiet) {
     const extra = f.op === 'vt_lookup' ? '<p class="hint">Only the file\'s SHA-256 fingerprint goes to VirusTotal, in your browser. The file never leaves this PC.</p>'
-      : f.op === 'kill' ? `<p class="hint">${esc(S.hello.safety[meta(f.args.pid).safe] || '')}</p>` : '';
+      : f.op === 'kill' ? `<p class="hint">${esc(S.hello.safety[meta(f.args.pid).safe] || '')}</p>`
+      : f.op === 'kill_many' && f.names ? `<div class="km-list">${f.names.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : '';
     const ok = await confirmBox(esc(f.label), `<p>${esc(f.why || 'Full Sight makes this one change and writes it to CHANGES, where you can undo it.')}</p><div class="facts">${fixFacts(f)}</div>${extra}`,
       LOOK_OPS.has(f.op) ? 'GO' : 'DO IT', f.risk === 'careful' ? 'danger' : 'go');
     if (!ok) return null;
@@ -441,7 +442,7 @@ function hud(t) {
   const sc = score(t.alerts), lv = level(sc), n = t.alerts.length;
   const worst = t.alerts.some(x => x.sev === 'high') ? 'high' : t.alerts.some(x => x.sev === 'med') ? 'medium' : n ? 'low' : '';
   $('#threat').className = 'threat lv' + (lv + 1);
-  $('#threat').title = `Threat ${lv + 1}/5 - ${n} alert${n === 1 ? '' : 's'}${worst ? ', worst: ' + worst : ''}${t.snz ? ` · ${t.snz} snoozed` : ''}`;
+  $('#threat').title = `Threat ${lv + 1}/5 - ${n} alert${n === 1 ? '' : 's'}${worst ? ', worst: ' + worst : ''}${t.snz ? ` · ${t.snz} snoozed` : ''} · click for SECURITY`;
   $('#threat-v').innerHTML = `<span class="dot" style="background:${LV[lv][1]}"></span> ${LV[lv][0]} <small>${lv + 1}/5 · ${n} alert${n === 1 ? '' : 's'}</small>`;
   $('#lower').hidden = !lv;
   threatNotice(lv, t.alerts);
@@ -462,7 +463,7 @@ function ticker(t) {
   const r = t.radar || {}, k = t.pkt, s = t.sys;
   $('#tk').innerHTML = [
     isAdmin() ? '<span class="pill good">ADMIN</span> full sight' : '<span class="pill warn">LIMITED</span> double-click FullSight.bat and click Yes for full sight + packet radar + fixes',
-    `Packet radar: ${esc((r.status || 'off').toUpperCase())}${k ? ` &middot; ${Math.round(k.rate[0])} in / ${Math.round(k.rate[1])} out packets/s` : ''}${r.err ? ' &middot; ' + esc(r.err) : ''}`,
+    `<span class="tk-go" data-go="net" data-tip="The packet radar is Full Sight's packet counter (admin only). It has no screen of its own: it feeds the AVIARY's real traffic, UDP included, HQ's INCOMING card and the inspector you get by clicking a pigeon. Click to open the AVIARY.">Packet radar: ${esc((r.status || 'off').toUpperCase())}${k ? ` &middot; ${Math.round(k.rate[0])} in / ${Math.round(k.rate[1])} out packets/s` : ''}${r.err ? ' &middot; ' + esc(r.err) : ''}</span>`,
     `${fmtN(s.nthr)} threads &middot; ${fmtN(s.nhnd)} handles`,
     `Full Sight itself: ${s.self ? s.self[0].toFixed(1) + '% CPU, ' + fmtB(s.self[1]) : '-'}`,
     t.snz ? `${t.snz} alert${t.snz > 1 ? 's' : ''} snoozed` : '',
@@ -573,8 +574,22 @@ document.addEventListener('click', e => {
   snooze(b.dataset.snz, a ? a.title : b.dataset.snz);
 });
 const EVI = { spawn: '+', exit: '&times;', conn: '&rarr;', inbound: '&larr;', listen: '&#9673;', unlisten: '&#9675;', alert: '&#9888;', resolved: '&#10003;',
-  ping: '&#9678;', kill: '&#9760;', prio: '&darr;', info: 'i', svc: '&#9881;', fix: '&#128295;', undo: '&#8630;', fortress: '&#9873;', snooze: '&#128164;', respawn: '&#8635;', guard: '&#9878;' };
-const feedHtml = (evs, n = 60) => evs.slice(-n).reverse().map(e => `<div class="ev s-${esc(e.s)}"><span class="tm">${clock(e.t)}</span><span class="ic">${EVI[e.k] || '&middot;'}</span><span class="m">${esc(e.m)}</span></div>`).join('');
+  ping: '&#9678;', kill: '&#9760;', prio: '&#8597;', info: 'i', svc: '&#9881;', fix: '&#128295;', undo: '&#8630;', fortress: '&#9873;', snooze: '&#128164;', respawn: '&#8635;', guard: '&#9878;' };
+/* a priority change you made gets UNDO while that program still runs at the level you set */
+function feedUndo(e) {
+  if (e.k !== 'prio' || !e.was || !e.lv || e.was === e.lv) return '';
+  const p = prioOf(e.p), m = S.meta[e.p];
+  if (!p || p[0] !== e.lv || !m || Math.abs(m.ct - e.ct) > 1) return '';
+  return ` <button class="link ev-undo" data-prio-undo="${e.p}" data-level="${esc(e.was)}" data-tip="Set it back to ${esc(PRIO_LABEL[e.was] || e.was).toLowerCase()} priority">UNDO</button>`;
+}
+const feedHtml = (evs, n = 60) => evs.slice(-n).reverse().map(e => `<div class="ev s-${esc(e.s)}"><span class="tm">${clock(e.t)}</span><span class="ic">${EVI[e.k] || '&middot;'}</span><span class="m">${esc(e.m)}${feedUndo(e)}</span></div>`).join('');
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-prio-undo]');
+  if (!b) return;
+  e.stopPropagation();
+  const pid = +b.dataset.prioUndo;
+  act({ action: 'priority', pid, ct: meta(pid).ct, level: b.dataset.level }, false, b).then(j => { if (j.ok) S.feedDirty = true; });
+});
 /* who is coming IN right now: live inbound sessions + bytes arriving at open doors (packet radar, admin only) */
 function incoming(t) {
   const doors = new Map(t.listen.filter(l => l[4] !== 'local').map(l => [l[1] + l[3], l]));
@@ -601,6 +616,59 @@ function endProc(pid) {
   return runFix({ op: 'kill', label: `End ${m.fn || m.name} (PID ${pid})`, why: 'Closes this one process. Save your work in it first.', risk: 'careful', undo: false, args: { pid, ct: m.ct } });
 }
 const slowProc = pid => act({ action: 'priority', pid, ct: meta(pid).ct, level: 'below' });
+/* Priorities you changed: [level, was] while that program runs ("was" = where it started). */
+const PRIO_LABEL = { idle: 'LOW', below: 'BELOW NORMAL', normal: 'NORMAL', above: 'ABOVE NORMAL' };
+const PRIO_RANK = { idle: 0, below: 1, normal: 2, above: 3 };
+const prioOf = pid => (S.t && S.t.prio && S.t.prio[pid]) || null;
+const prioTag = pid => { const p = prioOf(pid); return p ? (PRIO_RANK[p[0]] < PRIO_RANK[p[1]] ? 'SLOWED' : 'RAISED') : ''; };
+/* back to where it started, usually NORMAL */
+const restoreProc = pid => { const p = prioOf(pid); return act({ action: 'priority', pid, ct: meta(pid).ct, level: p ? p[1] : 'normal' }); };
+
+/* The browser showing this dashboard: ending it would close Full Sight's own window, so bulk picks leave it alone. */
+function dashHosts() {
+  const port = location.port || '80', names = new Set();
+  for (const c of (S.t && S.t.conns) || []) if (c[7] === 'lo' && String(c[4]) === port) { const n = meta(c[0]).name; if (n) names.add(n.toLowerCase()); }
+  return names;
+}
+
+// ------------------------------------------------------------------ the top bar: every number is a way in
+function thisPc() {
+  const x = (S.hello && S.hello.host) || {}, s = S.t && S.t.sys;
+  const row = (k, v) => v ? `<span class="k">${k}</span><span class="v">${esc(String(v))}</span>` : '';
+  const gpus = (x.gpus || []).map(g => g.name + (g.vram ? ` (${fmtB(g.vram)})` : '')).join(', ');
+  const inst = x.installed ? new Date(x.installed * 1000).toLocaleDateString() : '';
+  drawer(`<div class="dr-head"><div class="dr-icon" style="background:#1d6f8a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg></div>
+      <div class="dr-title"><h3>THIS PC</h3><div>${esc(x.hostname || '')}</div></div></div>
+    <div class="dr-body">
+      <div class="dr-sec"><h4>HARDWARE</h4><div class="kv">${row('CPU', (x.cpu || '').replace(/\((R|TM)\)/g, ''))}${row('CORES', x.ncores ? `${x.ncores} cores, ${x.ncpu} threads` : '')}${row('RAM', x.ram ? fmtB(x.ram) : '')}
+        ${row('GRAPHICS', gpus)}${row('MAKER', [x.maker, x.model].filter(Boolean).join(' '))}${row('BOARD', x.board)}${row('BIOS', x.bios)}</div></div>
+      <div class="dr-sec"><h4>WINDOWS</h4><div class="kv">${row('EDITION', x.os)}${row('VERSION', [x.os_ver, x.build ? 'build ' + x.build : ''].filter(Boolean).join(', '))}${row('INSTALLED', inst)}${row('RUNNING FOR', s ? upt(s.up) : '')}</div></div>
+      <div class="dr-sec"><h4>NETWORK</h4><div class="kv">${row('THIS PC', x.ip)}${row('ROUTER', x.gateway)}</div></div>
+      <div class="dr-sec"><h4>FULL SIGHT</h4><div class="kv">${row('VERSION', S.hello && S.hello.version)}${row('MODE', x.admin ? 'Admin: every check, the packet radar and fixes' : 'Limited: start it with FullSight.bat and click Yes for full sight')}${row('ENGINE PID', x.pid)}</div></div>
+      <div class="dr-acts"><button class="btn go" data-go-pc="bal">OLD-PC DOCTOR &rsaquo;</button><button class="btn" data-go-pc="procs">PROCESSES &rsaquo;</button><button class="btn" data-go-pc="sec">SECURITY &rsaquo;</button></div>
+      <div class="dr-hint">Everything here is read on this PC. Nothing is sent anywhere.</div>
+    </div>`, 'pc');
+  $('#drawer').onclick = e => {
+    if (e.target.closest('.dr-x')) return drawerClose();
+    const b = e.target.closest('[data-go-pc]');
+    if (b) { drawerClose(); go(b.dataset.goPc); }
+  };
+}
+function hudLinks() {
+  const goTo = el => { const g = el.dataset.go; if (!g) return; const [id, sort] = g.split(':'); go(id, sort ? { sort } : {}); };
+  $('#hud').addEventListener('click', e => {
+    if (e.target.closest('button, #modes')) return;  // LOWER, the modes and the power button keep their own jobs
+    const g = e.target.closest('[data-go]');
+    if (g) return goTo(g);
+    if (e.target.closest('.brand')) thisPc();
+  });
+  $('#hud').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const g = e.target.closest('[data-go]');
+    if (g) { e.preventDefault(); goTo(g); } else if (e.target.closest('.brand')) { e.preventDefault(); thisPc(); }
+  });
+  $('#tk').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) goTo(g); });
+}
 
 // ------------------------------------------------------------------ wiring + start
 const FS = window.FS = {
@@ -617,7 +685,7 @@ const FS = window.FS = {
     $('#modes').onclick = e => { const m = e.target.closest('button')?.dataset.m; if (m) act({ action: 'mode', mode: m }); };
     $('#power').onclick = async () => { if (await confirmBox('Stop Full Sight?', '<p>The engine shuts down. Run FullSight.bat to start it again.</p>', 'STOP', 'danger')) act({ action: 'shutdown' }); };
     $('#lower').onclick = lowerThreat;
-    $('#threat').addEventListener('dblclick', lowerThreat);
+    hudLinks();
     $('#drawer').addEventListener('click', e => { if (e.target.closest('.dr-x')) drawerClose(); });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && S.drawer && !modalClose) return drawerClose();

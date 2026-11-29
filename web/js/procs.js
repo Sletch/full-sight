@@ -1,29 +1,59 @@
 /* FULL SIGHT - PROCESSES: every process, what it is, and a detail drawer with its family, files and connections. */
 'use strict';
 (() => {
-  const P = { q: '', sort: 'cpu', cats: new Set(), onlySvc: false };
+  const P = { q: '', sort: 'cpu', cats: new Set(), onlySvc: false, sel: new Map(), shown: [] };  // sel: pid -> ct when ticked
   tab('procs', {
     html: `<section class="panel"><div class="ph"><h2>PROCESSES</h2><div class="ph-r">
         <input id="pr-q" type="search" placeholder="Search name, PID, service... ( / )" style="width:260px">
-        <div class="seg" id="pr-sort"><button data-s="cpu" class="on">CPU</button><button data-s="ram">RAM</button><button data-s="net">NET</button><button data-s="new">NEWEST</button><button data-s="name">NAME</button></div>
+        <div class="seg" id="pr-sort"><button data-s="cpu" class="on">CPU</button><button data-s="ram">RAM</button><button data-s="disk">DISK</button><button data-s="net">NET</button><button data-s="new">NEWEST</button><button data-s="name">NAME</button></div>
         <span class="ph-sub" id="pr-count"></span></div></div>
       <div class="chips" id="pr-cats" style="margin-bottom:8px"></div>
       <div class="svcline" id="pr-svcline"></div>
-      <div class="tablewrap" id="pr-wrap"><table class="tbl"><thead><tr><th>PROCESS</th><th class="num">PID</th><th>TYPE</th><th class="num">CPU</th><th class="num">RAM</th><th class="num">NET</th><th class="num">THREADS</th><th>SAFETY</th><th></th></tr></thead><tbody id="pr-rows"></tbody></table></div>
-      <div class="hint" style="margin-top:6px">Hover the table to freeze it &middot; click a row for the full story &middot; CPU bar = share of one core &middot; SLOW = low priority &middot; END = close it</div></section>`,
+      <div class="bulk"><button class="link" id="pr-pick" data-tip="Ticks the background programs shown that can close without hurting Windows: apps, updaters and helpers you started. Never Windows itself, security software, VPNs, services, browsers or dev tools. Nothing ends until you click END SELECTED and confirm, so untick anything you use.">SELECT SAFE TO END</button>
+        <span class="ph-sub" id="pr-selinfo"></span>
+        <span class="bulk-acts" id="pr-bulk-acts" hidden><button class="btn slow sm" id="pr-slowsel" data-tip="Below normal priority for each one, until it closes">SLOW SELECTED</button><button class="btn danger sm" id="pr-endsel">END SELECTED</button><button class="link" id="pr-clear">CLEAR</button></span></div>
+      <div class="tablewrap" id="pr-wrap"><table class="tbl"><thead><tr><th class="sel"><input type="checkbox" id="pr-all" title="Tick every process shown that can be picked: never Windows' own, security software, VPNs, services, or the browser showing Full Sight"></th><th>PROCESS</th><th class="num">PID</th><th>TYPE</th><th class="num">CPU</th><th class="num">RAM</th><th class="num">DISK</th><th class="num">NET</th><th class="num">THREADS</th><th>SAFETY</th><th></th></tr></thead><tbody id="pr-rows"></tbody></table></div>
+      <div class="hint" style="margin-top:6px">Hover the table to freeze it &middot; click a row for the full story &middot; tick boxes to end or slow several at once &middot; CPU bar = share of one core &middot; SLOW = below normal priority, NORMAL puts it back &middot; END = close it</div></section>`,
     init(el) {
       $('#pr-q').oninput = e => { P.q = e.target.value; rows(); };
       $('#pr-sort').onclick = e => { const b = e.target.closest('button'); if (b) setSort(b.dataset.s); };
       $('#pr-cats').onclick = e => { const c = e.target.closest('[data-cat]'); if (!c) return; const k = c.dataset.cat; if (k === '__none') P.cats.clear(); else if (P.cats.has(k)) P.cats.delete(k); else P.cats.add(k); cats(); rows(); };
       $('#pr-svcline').onclick = e => { if (e.target.id !== 'pr-svc-only') return; P.onlySvc = !P.onlySvc; svcline(); rows(); };
       $('#pr-rows').onclick = e => {
+        const cb = e.target.closest('input[data-sel]');
+        if (cb) { e.stopPropagation(); pick(+cb.dataset.sel, cb.checked); return selInfo(); }
+        if (e.target.closest('td.sel')) return;  // the space around a tick box
         const b = e.target.closest('button[data-a]');
-        if (b) { e.stopPropagation(); const pid = +b.dataset.pid; return b.dataset.a === 'slow' ? slowProc(pid) : endProc(pid); }
+        if (b) {
+          e.stopPropagation();
+          const pid = +b.dataset.pid, a = b.dataset.a;
+          if (a === 'kill') return endProc(pid);
+          // The table stays still while the mouse is on it, so swap the button straight away when it worked.
+          return (a === 'slow' ? slowProc(pid) : restoreProc(pid)).then(j => { if (j.ok && b.isConnected) b.outerHTML = a === 'slow' ? prioBtn(pid, ['below', 'normal']) : prioBtn(pid, null); });
+        }
         const tr = e.target.closest('tr[data-pid]');
         if (tr) openProc(+tr.dataset.pid);
       };
+      $('#pr-all').onclick = e => {
+        const ok = P.shown.filter(p => pickable(p, dashHosts()));
+        const all = ok.length && ok.every(p => P.sel.has(p[0]));
+        for (const p of ok) pick(p[0], !all);
+        e.target.checked = !all && ok.length > 0;
+        rows(); selInfo();
+      };
+      $('#pr-pick').onclick = () => {
+        const hosts = dashHosts();
+        let n = 0;
+        for (const p of P.shown) if (trimmable(p, hosts) && !P.sel.has(p[0])) { pick(p[0], true); n++; }
+        rows(); selInfo();
+        toast(n ? `Ticked ${n} background program${n === 1 ? '' : 's'} that can close safely. Untick anything you use, then END SELECTED.`
+          : 'Nothing shown is a background program Full Sight would pick.', true);
+      };
+      $('#pr-clear').onclick = () => { P.sel.clear(); rows(); selInfo(); };
+      $('#pr-endsel').onclick = endSelected;
+      $('#pr-slowsel').onclick = slowSelected;
     },
-    show(o) { if (o.sort) setSort(o.sort); if (o.pid) openProc(o.pid); cats(); },
+    show(o) { if (o.sort) setSort(o.sort); if (o.pid) openProc(o.pid); cats(); selInfo(); },
     render() { if (!hovered($('#pr-wrap'))) rows(); if (S.n % 5 === 0) cats(); },
     slow() { svcline(); },
   });
@@ -44,18 +74,82 @@
     if (P.onlySvc) ps = ps.filter(isHost);
     if (P.cats.size) ps = ps.filter(p => P.cats.has(meta(p[0], p[2]).cat));
     if (q) ps = ps.filter(p => words(p, meta(p[0], p[2])).includes(q));
-    const K = { cpu: p => -p[3], ram: p => -p[4], net: p => -(p[12] + p[13]), new: p => -p[9], name: p => p[2].toLowerCase() }[P.sort];
+    const K = { cpu: p => -p[3], ram: p => -p[4], disk: p => -p[8], net: p => -(p[12] + p[13]), new: p => -p[9], name: p => p[2].toLowerCase() }[P.sort];
     ps.sort((a, b) => { const x = K(a), y = K(b); return x < y ? -1 : x > y ? 1 : 0; });
     $('#pr-count').textContent = `${ps.length} of ${S.procs.length}`;
-    $('#pr-rows').innerHTML = ps.slice(0, 150).map(p => {
-      const m = meta(p[0], p[2]), c = cat(m.cat), nt = p[12] + p[13];
-      return `<tr data-pid="${p[0]}" data-tip="${esc(m.d)}"${(m.flags || []).some(f => f === 'masq' || f === 'susp' || f === 'suspect') ? ' class="flag"' : ''}><td><div class="pname"><span class="dot" style="background:${c.color}"></span><span class="nm">${esc(m.fn || p[2])}</span><span class="fn">${sub(m, p[2])}</span></div></td>
+    for (const [pid, ct] of P.sel) { const m = S.meta[pid]; if (!m || Math.abs(m.ct - ct) > 1) P.sel.delete(pid); }  // closed since you ticked it
+    P.shown = ps.slice(0, 150);
+    const hosts = dashHosts();
+    $('#pr-rows').innerHTML = P.shown.map(p => {
+      const m = meta(p[0], p[2]), c = cat(m.cat), nt = p[12] + p[13], why = whyNot(p, hosts), can = !why, pt = prioTag(p[0]);
+      return `<tr data-pid="${p[0]}" data-tip="${esc(m.d)}"${(m.flags || []).some(f => f === 'masq' || f === 'susp' || f === 'suspect') ? ' class="flag"' : ''}>
+        <td class="sel"><input type="checkbox" data-sel="${p[0]}"${P.sel.has(p[0]) ? ' checked' : ''}${can ? '' : ` disabled title="${esc(why)}"`}></td>
+        <td><div class="pname"><span class="dot" style="background:${c.color}"></span><span class="nm">${esc(m.fn || p[2])}</span><span class="fn">${sub(m, p[2])}</span></div></td>
         <td class="num mono">${p[0]}</td><td class="ink2">${esc(c.label)}</td>
         <td class="num"><div class="cellbar">${p[3].toFixed(1)}%<span class="b"><i style="width:${clamp(p[3] * ncpu, 0, 100)}%;background:${c.color}"></i></span></div></td>
-        <td class="num">${fmtB(p[4])}</td><td class="num ink2">${nt ? fmtR(nt) : '-'}</td><td class="num">${p[6]}</td>
-        <td><div class="flags">${tag(SAFE[m.safe] || SAFE.unknown)}${(m.flags || []).filter(f => FLAG[f]).map(f => tag(FLAG[f])).join('')}</div></td>
-        <td style="white-space:nowrap"><button class="btn slow xs" data-a="slow" data-pid="${p[0]}">SLOW</button> <button class="btn danger xs" data-a="kill" data-pid="${p[0]}"${m.safe === 'crit' ? ' disabled' : ''}>END</button></td></tr>`;
+        <td class="num">${fmtB(p[4])}</td><td class="num ink2">${p[8] >= 1024 ? fmtR(p[8]) : '-'}</td><td class="num ink2">${nt ? fmtR(nt) : '-'}</td><td class="num">${p[6]}</td>
+        <td><div class="flags">${tag(SAFE[m.safe] || SAFE.unknown)}${pt ? tag(['warn', pt]) : ''}${(m.flags || []).filter(f => FLAG[f]).map(f => tag(FLAG[f])).join('')}</div></td>
+        <td style="white-space:nowrap">${prioBtn(p[0], prioOf(p[0]))} <button class="btn danger xs" data-a="kill" data-pid="${p[0]}"${m.safe === 'crit' ? ' disabled' : ''}>END</button></td></tr>`;
     }).join('');
+    const ok = P.shown.filter(p => pickable(p, hosts)), all = $('#pr-all');
+    all.checked = ok.length > 0 && ok.every(p => P.sel.has(p[0]));
+    all.indeterminate = !all.checked && ok.some(p => P.sel.has(p[0]));
+  }
+
+  /* SLOW, or the way back once you've changed it (to where it started: almost always NORMAL) */
+  const prioBtn = (pid, pr) => pr
+    ? `<button class="btn go xs" data-a="restore" data-pid="${pid}" title="Back to ${PRIO_LABEL[pr[1]].toLowerCase()} priority">${pr[1] === 'normal' ? 'NORMAL' : 'RESTORE'}</button>`
+    : `<button class="btn slow xs" data-a="slow" data-pid="${pid}" title="Below normal priority until it closes">SLOW</button>`;
+  /* What a tick box can take - the engine checks the same again (bulk_skip). Never: Windows' own processes, security
+     software and VPNs, programs that host services (SERVICES stops those properly), Full Sight itself, or the browser
+     this dashboard runs in. Any of them can still be ended one at a time with END. */
+  function whyNot(p, hosts) {
+    const m = meta(p[0], p[2]);
+    if (m.safe === 'crit' || m.safe === 'sys') return "Windows needs this one";
+    if (m.cat === 'sec' || (m.flags || []).includes('vpn')) return 'Security software and VPNs are never picked in bulk';
+    if ((m.svcs || []).length) return 'It runs Windows services: the SERVICES tab stops those properly';
+    if (p[0] === S.hello.host.pid) return 'Full Sight itself';
+    if (hosts.has(String(p[2]).toLowerCase())) return 'The browser showing Full Sight: ending it closes this window';
+    return '';
+  }
+  const pickable = (p, hosts) => !whyNot(p, hosts);
+  /* SELECT SAFE TO END: only programs you started that Full Sight knows can close safely - apps, updaters and other
+     background programs. Never Windows' shell (cat svc), browsers or dev tools, where your open work lives. */
+  const trimmable = (p, hosts) => {
+    const m = meta(p[0], p[2]);
+    return pickable(p, hosts) && m.safe === 'ok' && ['app', 'upd', 'other'].includes(m.cat) && !/SYSTEM|service/i.test(m.user || '');
+  };
+  function pick(pid, on) {
+    const m = S.meta[pid];
+    if (on && m) P.sel.set(pid, m.ct); else P.sel.delete(pid);
+  }
+  function selInfo() {
+    const n = P.sel.size;
+    $('#pr-selinfo').textContent = n ? `${n} selected` : '';
+    $('#pr-bulk-acts').hidden = !n;
+  }
+  function selected() {
+    return [...P.sel].map(([pid, ct]) => ({ pid, ct, m: meta(pid) })).filter(x => x.m && x.m.name);
+  }
+  async function endSelected() {
+    const list = selected();
+    if (!list.length) return;
+    const count = {};
+    for (const x of list) { const k = x.m.fn || x.m.name; count[k] = (count[k] || 0) + 1; }
+    const names = Object.entries(count).sort((a, b) => b[1] - a[1]).map(([k, n]) => n > 1 ? `${k} ×${n}` : k);
+    const r = await runFix({ op: 'kill_many', label: `End ${list.length} selected process${list.length === 1 ? '' : 'es'}`,
+      why: "Closes each one now, the same as END. Save your work in them first. Windows' own processes, security software, VPNs and services are always skipped, and most programs simply start again next time you open them.",
+      risk: 'careful', undo: false, names, args: { procs: list.map(x => ({ pid: x.pid, ct: x.ct })) } });
+    if (r && r.ok) { P.sel.clear(); rows(); selInfo(); }
+  }
+  async function slowSelected() {
+    const list = selected();
+    if (!list.length) return;
+    const b = busyBatch(`Slowing ${list.length} process${list.length === 1 ? '' : 'es'}`, $('#pr-slowsel'));
+    let ok = 0;
+    for (const x of list) { const j = await act({ action: 'priority', pid: x.pid, ct: x.ct, level: 'below' }, true); if (j.ok) ok++; }
+    b.end(ok > 0);
+    toast(`${ok} of ${list.length} now run at below normal priority. NORMAL on each row puts it back.`, ok > 0);
   }
 
   function svcline() {

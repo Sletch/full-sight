@@ -109,6 +109,13 @@ def run(cmd: list[str], timeout: int = 90) -> tuple[int, str]:
         return 1, str(e)
 
 
+# Every script ps() runs starts with this. Where App Control or Smart App Control holds PowerShell in Constrained
+# Language mode, setting the output encoding is refused: the try keeps the script going (non-English text in its
+# output may then come back garbled). tests/test_clm.py runs it in that mode.
+PS_HEAD = ("$ErrorActionPreference = 'Stop'\ntry { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }\n"
+           "$A = Get-Content -LiteralPath $args[0] -Raw -Encoding UTF8 | ConvertFrom-Json\n")
+
+
 def ps(script: str, args: dict | None = None, timeout: int = 180) -> tuple[int, str]:
     """Run a PowerShell script from a temp .ps1 file. Arguments travel in a JSON file, never in the
     script text, so nothing a fix is given can be interpreted as code."""
@@ -118,8 +125,7 @@ def ps(script: str, args: dict | None = None, timeout: int = 180) -> tuple[int, 
         with open(ap, "w", encoding="utf-8") as f:
             json.dump(args or {}, f)
         with open(sp, "w", encoding="utf-8-sig") as f:
-            f.write("$ErrorActionPreference = 'Stop'\n[Console]::OutputEncoding = [Text.Encoding]::UTF8\n"
-                    "$A = Get-Content -LiteralPath $args[0] -Raw -Encoding UTF8 | ConvertFrom-Json\n" + script)
+            f.write(PS_HEAD + script)
         r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", sp, ap],
                            capture_output=True, timeout=timeout, creationflags=CREATE_NO_WINDOW | BELOW_NORMAL)
         return r.returncode, (r.stdout + r.stderr).decode("utf-8", errors="replace").strip()
@@ -170,7 +176,7 @@ def fix(op: str, text: str, why: str = "", risk: str = "safe", undo: bool = True
 # applied if the engine itself offered that exact fix (same op, same arguments). Nothing can point an admin action at
 # something Full Sight didn't find itself (a 'confused deputy'). The few ops the dashboard builds on its own are harmless
 # or checked inside the op (ending a process, opening a Windows tool, a Defender scan, emptying Full Sight's own quarantine).
-CLIENT_OPS = frozenset({"kill", "kill_name", "priority", "open", "scan_file", "vt_lookup", "quarantine_empty", "ui", "fortress_on"})
+CLIENT_OPS = frozenset({"kill", "kill_name", "kill_many", "priority", "open", "scan_file", "vt_lookup", "quarantine_empty", "ui", "fortress_on"})
 _OFFERED: dict[str, float] = {}
 _OFFERED_LOCK = threading.Lock()
 _PRUNE = [0.0]

@@ -449,3 +449,19 @@ details.plan { margin-top: 8px; font-size: 12px; } details.plan summary { cursor
 .tu-stats b { font-size: 22px; color: var(--ink); }
 .tu-stats span { font-size: 10.5px; letter-spacing: .12em; color: var(--muted); }
 @media (max-width: 700px) { .tune-hero-in { flex-direction: column; align-items: flex-start; } .tu-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 1.1 calm theme (see the end of hud.css): the tune-up card without the haze or the pulsing glow. */
+.tune-hero { background: var(--panel); }
+.btn.tune-go { background: rgba(56, 214, 245, .16); box-shadow: none; animation: none; }
+.tune-box { background: var(--panel); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.tune-ic, .cl-big { filter: none; }
+.hog .nm .pr { margin-left: 6px; font-size: 9.5px; letter-spacing: .1em; color: var(--warn); }
+/* PROCESSES: tick boxes, and the bar that acts on what's ticked */
+.bulk { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 30px; margin: 0 0 6px; }
+.bulk-acts { display: inline-flex; align-items: center; gap: 8px; }
+.bulk-acts[hidden] { display: none; }
+.tbl th.sel, .tbl td.sel { width: 28px; padding-right: 0; text-align: center; }
+.tbl th.sel input, .tbl td.sel input { accent-color: var(--accent); cursor: pointer; margin: 0; }
+.tbl td.sel input:disabled { cursor: not-allowed; opacity: .35; }
+.km-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow: auto; margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.km-list span { padding: 2px 8px; border-radius: 5px; background: var(--panel-hi); color: var(--ink2); font-size: 12px; }

@@ -32,7 +32,7 @@ from .saferoom import FEATURE as SANDBOX_FEATURE, SafeRoom
 from .netintel import DnsMapper, LatencyProbe
 from .sniffer import PacketRadar
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
 SYSROOT = os.environ.get("SystemRoot", r"C:\Windows").lower()
@@ -50,6 +50,8 @@ RISKY_PORTS = {21: "FTP", 22: "SSH", 23: "Telnet", 623: "Intel AMT", 664: "Intel
 CGNAT = ipaddress.ip_network("100.64.0.0/10")
 PRIORITY = {"idle": psutil.IDLE_PRIORITY_CLASS, "below": psutil.BELOW_NORMAL_PRIORITY_CLASS,
             "normal": psutil.NORMAL_PRIORITY_CLASS, "above": psutil.ABOVE_NORMAL_PRIORITY_CLASS}
+PRIORITY_NAME = {v: k for k, v in PRIORITY.items()}  # the class Windows reports -> Full Sight's level name
+PRIORITY_LABEL = {"idle": "Low", "below": "Below normal", "normal": "Normal", "above": "Above normal"}  # Task Manager's names
 # Who may start Windows' most-impersonated processes. The real ones never break these rules.
 HOST_PARENTS = {"svchost.exe": ("services.exe",), "lsass.exe": ("wininit.exe",), "services.exe": ("wininit.exe",),
                 "lsaiso.exe": ("wininit.exe",), "spoolsv.exe": ("services.exe",), "searchindexer.exe": ("services.exe",),
@@ -146,6 +148,9 @@ class Engine:
         self.alerts: dict[str, dict] = {}
         self.alert_log = os.path.join(self.data, "alerts.log")
         self.snoozed: dict[str, dict] = self._load_json("snoozed.json", {})  # alert id -> {until, title, sev}
+        # Priorities you changed, so the dashboard can offer the way back: pid -> {ct, level, was}. "was" is the
+        # level before your first change; the entry goes when the program closes or is back where it started.
+        self.prio_set: dict[int, dict] = {}
         self.conn_keys: dict | None = None   # live TCP conversation -> when Full Sight first saw it
         self.last_port_pid: dict = {}
         self.listen_keys: set | None = None
@@ -654,6 +659,10 @@ class Engine:
                               r[6], r[5], n[0] if n else 0, n[1] if n else 0])
             new_meta = {pid: self.meta[pid] for pid in self.meta_dirty if pid in self.meta}
             self.meta_dirty.clear()
+            for pid in [p for p, v in self.prio_set.items()
+                        if p not in self.meta or abs(int(self.meta[p]["ct"]) - int(v["ct"])) > 1]:
+                del self.prio_set[pid]  # closed: Windows starts it at its usual priority next time
+            prio = {pid: [v["level"], v["was"]] for pid, v in self.prio_set.items()}
             if first:
                 self._event("info", "info", f"Full Sight online - watching {len(procs)} processes, {len(conns)} connections, "
                             f"{sum(1 for l in listen if l[1] == 'T')} open TCP ports. Mode: {'ADMIN (full sight)' if self.admin else 'LIMITED (not admin)'}")
@@ -663,7 +672,7 @@ class Engine:
                 "listen": listen, "ev": self.new_events, "alerts": list(self.alerts.values()), "lat": lat,
                 "pkt": pkt, "radar": self.radar.state(), "slowv": self.slow_version, "fort": self.fixer.fort.brief(),
                 "snz": sum(1 for z in self.snoozed.values() if z.get("until", 0) > now),
-                "guard": self._guard_view(now),
+                "guard": self._guard_view(now), "prio": prio,
             }
             self.new_events = []
             data = json.dumps(payload, separators=(",", ":"), default=str)
@@ -1304,6 +1313,8 @@ class Engine:
                 res = self.act_kill(int(args["pid"]), args.get("ct"))
             elif op == "kill_name":
                 res = self.act_kill_name(str(args["name"]))
+            elif op == "kill_many":
+                res = self.act_kill_many(args.get("procs"))
             elif op == "priority":
                 res = self.act_priority(int(args["pid"]), args.get("ct"), str(args.get("level", "below")))
             else:
@@ -1503,15 +1514,76 @@ class Engine:
         if m["safe"] == "crit" or pid in (0, 4):
             return {"ok": False, "msg": f"{m['name']} is critical - leave its priority alone."}
         try:
-            psutil.Process(pid).nice(PRIORITY[level])
+            p = psutil.Process(pid)
+            try:
+                was = PRIORITY_NAME.get(p.nice(), "normal")  # High and Realtime come back as normal: Full Sight never sets those
+            except psutil.Error:
+                was = "normal"
+            p.nice(PRIORITY[level])
         except psutil.NoSuchProcess:
             return {"ok": False, "msg": "It's gone."}
         except psutil.AccessDenied:
             return {"ok": False, "msg": "Access denied - run Full Sight as admin for system processes."}
-        label = {"idle": "Low", "below": "Below normal", "normal": "Normal", "above": "Above normal"}[level]  # Task Manager's names
+        label = PRIORITY_LABEL[level]
         with self.lock:
-            self._event("prio", "info", f"You set {m['name']} (PID {pid}) to {label} priority", pid)
+            prev = self.prio_set.get(pid)
+            first = prev["was"] if prev and abs(int(prev["ct"]) - int(m["ct"])) <= 1 else was
+            if level == first:
+                self.prio_set.pop(pid, None)  # back where it started: nothing left to undo
+            else:
+                self.prio_set[pid] = {"ct": m["ct"], "level": level, "was": first}
+            # ct/lv/was let the kill feed offer UNDO while the program still runs at this level.
+            self._event("prio", "info", f"You set {m.get('fn') or m['name']} (PID {pid}) to {label} priority", pid,
+                        ct=m["ct"], lv=level, was=was)
         return {"ok": True, "msg": f"{m['name']} is now {label} priority."}
+
+    @staticmethod
+    def bulk_skip(m: dict) -> bool:
+        """What END SELECTED never takes, however it was ticked: Windows' own processes, security software and VPNs
+        (always hands-off), and programs that host services (the SERVICES tab stops those properly). Ending one of
+        these on purpose is still one END away."""
+        return (m["safe"] in ("crit", "sys") or m["name"].lower() in kb.CRITICAL_NAMES or m.get("cat") == "sec"
+                or "vpn" in (m.get("flags") or []) or kb.hands_off(m["name"], m.get("exe")) or kb.vpn_app(m["name"])
+                or kb.av_app(m.get("co") or "") or bool(m.get("svcs")))
+
+    def act_kill_many(self, procs) -> dict:
+        """END SELECTED in PROCESSES: the same checks as ending one, plus bulk_skip."""
+        if not isinstance(procs, list) or not procs:
+            return {"ok": False, "msg": "Nothing selected."}
+        done, skipped, denied, names = 0, [], 0, []
+        for x in procs[:300]:
+            try:
+                pid, ct = int(x["pid"]), x.get("ct")
+            except (KeyError, TypeError, ValueError):
+                continue
+            m, err = self._target(pid, ct)
+            if err:
+                continue  # already gone, or its PID was reused
+            if pid in (0, 4, self.pid) or self.bulk_skip(m):
+                skipped.append(m["name"])
+                continue
+            try:
+                psutil.Process(pid).terminate()
+            except psutil.NoSuchProcess:
+                continue
+            except psutil.AccessDenied:
+                denied += 1
+                continue
+            done += 1
+            names.append(m.get("fn") or m["name"])
+            self.records.on_kill(m)
+        if done:
+            uniq = list(dict.fromkeys(names))
+            with self.lock:
+                self._event("kill", "low", f"You ended {done} process{'es' if done != 1 else ''}: "
+                            + ", ".join(uniq[:6]) + (f" and {len(uniq) - 6} more" if len(uniq) > 6 else ""))
+        msg = f"Ended {done} process{'es' if done != 1 else ''}."
+        if skipped:
+            msg += (f" Skipped {len(skipped)} that END SELECTED never takes (Windows, security software, VPNs, services): "
+                    + ", ".join(list(dict.fromkeys(skipped))[:4]) + ".")
+        if denied:
+            msg += f" {denied} refused (need admin)."
+        return {"ok": done > 0, "msg": msg}
 
     # ------------------------------------------------------------------ the aviary's inspector
     def act_watch(self, ips) -> dict:

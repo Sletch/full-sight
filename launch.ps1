@@ -13,7 +13,14 @@ $dataDirs = @((Join-Path $root 'data'), (Join-Path $env:LOCALAPPDATA 'Full Sight
 $urlFiles = $dataDirs | ForEach-Object { Join-Path $_ 'url.txt' }
 
 function Show-Message([string]$text, [int]$icon = 0x30) {
-    try { (New-Object -ComObject WScript.Shell).Popup($text, 0, 'Full Sight', $icon) | Out-Null } catch { }
+    try { (New-Object -ComObject WScript.Shell).Popup($text, 0, 'Full Sight', $icon) | Out-Null }
+    catch {
+        # Where Windows keeps PowerShell in Constrained Language mode (App Control, Smart App Control) there are no
+        # message boxes, so the message opens in Notepad instead.
+        $f = Join-Path $env:TEMP 'Full Sight - message.txt'
+        Set-Content -Path $f -Value $text -ErrorAction SilentlyContinue
+        Start-Process notepad.exe -ArgumentList "`"$f`"" -ErrorAction SilentlyContinue
+    }
 }
 
 function Find-Python {
@@ -45,7 +52,7 @@ function Get-BrowserExe {
     # The browser Windows opens web links with (Settings > Apps > Default apps).
     try {
         $progId = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice').ProgId
-        $cmd = (Get-Item "Registry::HKEY_CLASSES_ROOT\$progId\shell\open\command").GetValue('')
+        $cmd = (Get-ItemProperty "Registry::HKEY_CLASSES_ROOT\$progId\shell\open\command").'(default)'  # cmdlets only: Constrained Language mode allows these
         if ($cmd -match '^\s*"([^"]+)"' -or $cmd -match '^\s*(\S+)') { if (Test-Path $matches[1]) { return $matches[1] } }
     } catch { }
     return $null
