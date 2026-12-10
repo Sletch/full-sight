@@ -157,7 +157,7 @@ in each one.
 | **RECORDS** | 24 hours of CPU, boots and crashes, what starts with Windows, what came back after you ended it, and who caused each spike. |
 | **BALANCE** | Foreground Boost (the app you're using gets the CPU first), the pressure map, the Old-PC Doctor's one-click fixes for slow PCs, and **STREAM SETUP**: dated backups of OBS Studio and Streamlabs (see below). |
 | **SAFE ROOM** | Opens a sketchy website in Windows Sandbox, a throwaway Windows that is wiped when you close it. It needs Windows 10/11 Pro. |
-| **CHANGES** | Every change Full Sight has made, with one-click undo. |
+| **CHANGES** | **THEN AND NOW** (this PC when Full Sight first measured it, this PC now, and a report to save), then every change Full Sight has made, with one-click undo. |
 
 **The top bar is all shortcuts.** Click any part of it to open the tab behind it:
 
@@ -222,6 +222,31 @@ to normal straight away, and runs Full Sight's own work one notch below normal. 
 4. **CHANGES** lists everything Full Sight ever changed, with **UNDO**.
 5. Streaming at the same time? A CPU encoder (x264) is the usual reason a game loses frames. A GPU encoder (NVENC,
    AMF or Quick Sync, in Streamlabs or OBS under Settings > Output) costs the game far less.
+
+### Has Full Sight actually made my PC better?
+
+CHANGES > **THEN AND NOW** says, with numbers. A few minutes after Full Sight first runs, once its first sweep is done,
+it measures the PC once, and that measurement is **THEN** for good. **NOW** is measured when you look.
+
+| Measure | Better is |
+|---|---|
+| Typical System HP (the top bar's number, from the last 24 hours' average CPU and memory, not one moment) | higher |
+| Windows start-up time (Windows' own measurement of the last boot; needs admin) | lower |
+| Apps that start with Windows, and services running | fewer |
+| Free space on the Windows drive | more |
+| Security checks passed, and Old-PC Doctor checks passed | more |
+| Doors open to your network, and open alerts | fewer |
+| Typical CPU load and memory in use | lower |
+
+A row compares only when both ends were measured; otherwise it says "not measured". Something that got worse says so.
+
+**SAVE REPORT** writes it all, with the PC's name, Windows, processor and memory and the changes Full Sight made, to
+one HTML file in `Documents\Full Sight\Reports`. Open it in any browser to read, print or send. It has no scripts and
+loads nothing from anywhere, and it stays on your PC until you send it. **NEW STARTING POINT** makes THEN today, after
+a Windows reinstall, say.
+
+A PC that ran Full Sight before 1.2.0 gets its THEN the first time 1.2.0 runs; the report says so, and gives the date
+of Full Sight's first change beside it.
 
 ### Can Full Sight back up my OBS or Streamlabs setup?
 
@@ -328,7 +353,7 @@ file stays on your PC.
   - reverse-DNS lookups for the addresses your PC already talks to;
   - VirusTotal, which opens in your browser only when you click it. It gets the file's SHA-256 fingerprint, never
     the file.
-- STREAM SETUP's backups stay in your Documents folder. If OneDrive backs that folder up, OneDrive copies them online,
+- STREAM SETUP's backups and THEN AND NOW's reports stay in your Documents folder. If OneDrive backs that folder up, OneDrive copies them online,
   as it does everything else there.
 
 ## Files
@@ -350,6 +375,7 @@ engine/
   cleanup.py       caches, leftovers, unused apps, broken entries, quarantine
   balance.py       Foreground Boost, pressure map, Old-PC Doctor
   streamkit.py     STREAM SETUP: OBS Studio and Streamlabs backups, and putting one back
+  report.py        THEN AND NOW: the first measurement, now, and the report file
   records.py       the 24-hour diary behind RECORDS
   saferoom.py      Windows Sandbox launcher
 web/               the dashboard (HTML/CSS/JS, no build step)
