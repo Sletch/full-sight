@@ -1,8 +1,9 @@
 # FULL SIGHT launcher - FullSight.bat runs this hidden.
 #  1. Starts the engine with no window of its own (pythonw.exe), as admin: Windows shows one Yes/No prompt.
 #     Click No and it still starts, in LIMITED mode (no packet radar, some system details hidden).
-#  2. Opens the dashboard as an app window in your default browser (never elevated). That window IS the app:
-#     close it, or press its power button, and the engine stops by itself a minute later.
+#  2. Opens the dashboard as an app window in your default browser (never elevated). While the engine runs, its eye
+#     sits in the tray by the clock: close the window and Full Sight carries on there (unless its tray menu says to
+#     stop with the window, and then it stops a minute later). Stop it with the power button or the eye's menu.
 # Problems? The engine writes everything to data\engine.log.
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -49,9 +50,12 @@ function Find-Python {
 }
 
 function Get-BrowserExe {
-    # The browser Windows opens web links with (Settings > Apps > Default apps).
+    # The browser Windows opens web links with (Settings > Apps > Default apps). Newer Windows 11 keeps it under
+    # UserChoiceLatest and can leave an older pick behind in UserChoice, so Latest wins (engine\desktop.py does the same).
     try {
-        $progId = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice').ProgId
+        $assoc = 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https'
+        $progId = (Get-ItemProperty "$assoc\UserChoiceLatest\ProgId" -ErrorAction SilentlyContinue).ProgId
+        if (-not $progId) { $progId = (Get-ItemProperty "$assoc\UserChoice").ProgId }
         $cmd = (Get-ItemProperty "Registry::HKEY_CLASSES_ROOT\$progId\shell\open\command").'(default)'  # cmdlets only: Constrained Language mode allows these
         if ($cmd -match '^\s*"([^"]+)"' -or $cmd -match '^\s*(\S+)') { if (Test-Path $matches[1]) { return $matches[1] } }
     } catch { }

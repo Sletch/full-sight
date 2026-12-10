@@ -632,7 +632,7 @@
     if (!radar) {
       $('#fi-pksub').textContent = '';
       $('#fi-strip').innerHTML = '';
-      $('#fi-pk').innerHTML = `<div class="hint">${!d ? (ips ? 'Asking the engine...' : 'No addresses to watch.') : !d.admin ? 'Every packet, live, needs the packet radar - it needs admin. Start Full Sight with <b>FullSight.bat</b> and click Yes. Below is what Windows\' connection table shows.'
+      $('#fi-pk').innerHTML = `<div class="hint">${!d ? (ips ? 'Asking the engine...' : 'No addresses to watch.') : !d.admin ? 'Every packet, live, needs the packet radar - it needs admin: ' + ADMIN_HOW + '. Below is what Windows\' connection table shows.'
         : 'The packet radar isn\'t running' + (d.radar && d.radar.err ? ': ' + esc(d.radar.err) : '.')}</div>`;
     } else {
       $('#fi-pksub').innerHTML = `${I.tot ? `${fmtN(I.tot[0])} in &middot; ${fmtN(I.tot[1])} out` : ''} &middot; watching since ${I.t0 ? hm(I.t0) : '-'} &middot; headers only, IPv4`;

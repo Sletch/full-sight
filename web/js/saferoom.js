@@ -75,7 +75,7 @@
     $('#sr-checks').innerHTML = d.checks.map(c => `<div class="doc ${c.ok === true ? 'good' : c.ok === false ? 'bad' : 'info'}"><div class="di">${c.ok === true ? '&#10003;' : c.ok === false ? '&#10007;' : '?'}</div>
         <div><div class="dl">${esc(c.label)}</div><div class="dd">${esc(c.detail)}</div></div><div></div></div>`).join('');
     $('#sr-fix').innerHTML = d.fixes ? `<div style="margin-top:10px">${fixBtns('sr:feature', d.fixes, null, 1)}</div>
-        ${d.admin ? '' : '<div class="hint">Switching a Windows feature on needs admin: start Full Sight with FullSight.bat and click Yes.</div>'}`
+        ${d.admin ? '' : '<div class="hint">Switching a Windows feature on needs admin: ' + ADMIN_HOW + '.</div>'}`
       : d.installed === 1 && !d.exe ? '<div class="hint warn-t" style="margin-top:8px">Switched on - restart Windows to finish.</div>' : '';
   }
 })();

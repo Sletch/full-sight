@@ -4,8 +4,10 @@
     python server.py --no-browser start without opening a window
     python server.py --mode eco   gentler refresh rate for old CPUs
     pythonw server.py --auto-exit 60
-                                  what FullSight.bat runs: no console window, the dashboard is the only
-                                  window, and the engine stops a minute after that window closes
+                                  what FullSight.bat runs: no console window, the eye in the tray, and the
+                                  dashboard window; closing the window leaves Full Sight in the tray unless
+                                  its tray menu says otherwise, and then it stops a minute later
+    python server.py --no-tray    no tray icon (a test or preview copy on another port never shows one)
 
 Listens on 127.0.0.1 only. Nothing leaves this machine.
 """
@@ -26,7 +28,6 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import webbrowser
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
@@ -65,7 +66,7 @@ if WINDOWLESS:
         pass
     sys.stdout = sys.stderr = open(_log_path, "a", encoding="utf-8", errors="replace", buffering=1)
 
-from engine import winapi  # noqa: E402
+from engine import desktop, winapi  # noqa: E402
 from engine.collector import VERSION, Engine  # noqa: E402
 
 WEB = os.path.join(ROOT, "web")
@@ -85,6 +86,7 @@ class FSServer(http.server.ThreadingHTTPServer):
     token: str
     hosts: set
     origins: set
+    stop: "callable"  # stop_all for this server: the power button, the tray and the window watcher all end there
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -282,8 +284,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if a == "saferoom_site":
             return eng.saferoom.sites(add=b.get("add") if isinstance(b.get("add"), dict) else None, remove=b.get("remove"))
         if a == "shutdown":
-            threading.Thread(target=self.server.shutdown, daemon=True).start()
-            return {"ok": True, "msg": "Full Sight is shutting down. Bye!"}
+            threading.Thread(target=self.server.stop, args=("the power button",), daemon=True).start()
+            return {"ok": True, "msg": "Full Sight is stopping. Bye!"}
         return {"ok": False, "msg": f"Unknown action {a!r}"}
 
 
@@ -296,44 +298,78 @@ def already_running(port: int) -> bool:
         return False
 
 
-def find_edge() -> str | None:
-    for p in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-              r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"):
-        if os.path.isfile(p):
-            return p
-    return shutil.which("msedge")
-
-
 def open_dashboard(url: str) -> None:
-    if winapi.is_admin():
-        # Never run a browser elevated: hand the URL to the (non-admin) desktop shell instead.
-        subprocess.Popen(["explorer.exe", url])
-        return
-    edge = find_edge()
-    if edge:
-        subprocess.Popen([edge, f"--app={url}", "--window-size=1680,1000"])
-    else:
-        webbrowser.open(url)
+    how = desktop.open_dashboard(url, winapi.is_admin())
+    print(f"  {time.strftime('%Y-%m-%d %H:%M:%S')}  dashboard opened ({how})")
 
 
-def exit_with_window(srv: FSServer, engine: Engine, grace: float) -> None:
-    """The dashboard IS the app: once its window has been closed for `grace` seconds, stop the engine, so
-    nothing keeps running unseen in the background. A reload reconnects in ~2 s, well inside the grace."""
+def make_stop(srv: FSServer, engine: Engine, tray: "desktop.Tray | None"):
+    """The one way out. The power button, the tray's STOP FULL SIGHT and the window watcher all call it, so every stop
+    does the same three things in the same order: tell every open dashboard (each closes its own window), take the
+    eye out of the tray, then stop the server, after which main() stops the engine."""
+    lock = threading.Lock()
+    stopping = [False]
+
+    def stop_all(why: str) -> None:
+        with lock:
+            if stopping[0]:
+                return
+            stopping[0] = True
+        print(f"  {time.strftime('%Y-%m-%d %H:%M:%S')}  {why} - stopping Full Sight")
+        engine.bye()
+        time.sleep(0.7)  # long enough for the goodbye to reach an open window over the local stream
+        if tray:
+            tray.close()
+        srv.shutdown()
+    return stop_all
+
+
+def watch(srv: FSServer, engine: Engine, tray: "desktop.Tray | None", settings: "desktop.Settings | None",
+          grace: float) -> None:
+    """Every three seconds: is a dashboard window open?
+
+    * The first time you close the dashboard while the eye is in the tray, Full Sight says (once, ever) that it is still
+      running there, so a window that closed is never mistaken for a program that stopped.
+    * A HIGH alert that appears while no dashboard is open shows as a notification from the eye, at most one every two
+      minutes. Alerts already there in the first two minutes after a start are the state the PC was in, not news.
+    * With `grace` (the Start-menu launch): once no window has been open for that long, and the eye is not keeping Full
+      Sight running, the engine stops - nothing keeps running unseen. A reload reconnects in ~2 s, well inside it."""
     first = max(grace, 180.0)  # the very first window can take a while to open on an old PC
     seen = False
-    idle = time.monotonic()
+    idle: float | None = time.monotonic()
+    was_watching = False
+    started = time.monotonic()
+    known: set = set()
+    last_note = 0.0
     while engine.running:
         time.sleep(3)
         with engine.subs_lock:
             watching = len(engine.subs)
-        if watching:
-            seen, idle = True, None
+        in_tray = bool(tray and tray.keep_running())
+        if tray and was_watching and not watching and in_tray and settings and not settings.get("told"):
+            settings.set("told", True)
+            tray.notify("Full Sight is still running",
+                        "It keeps watching from the tray by the clock. Click the eye to open it, "
+                        "or right-click it to stop Full Sight.")
+        was_watching = bool(watching)
+        if tray and tray.shown:
+            with engine.lock:
+                high = {k: a.get("title", "") for k, a in engine.alerts.items() if a.get("sev") == "high"}
+            news = [t for k, t in high.items() if k not in known]
+            known = set(high)
+            now = time.monotonic()
+            if news and not watching and now - started > 120 and now - last_note > 120:
+                last_note = now
+                tray.notify("Full Sight: " + news[0] if len(news) == 1 else f"Full Sight: {len(news)} new alerts",
+                            "Click to open Full Sight and see what it found.", warn=True)
+        if not grace:
+            continue
+        if watching or in_tray:
+            seen, idle = seen or bool(watching), None
         elif idle is None:
             idle = time.monotonic()
         elif time.monotonic() - idle > (grace if seen else first):
-            print(f"  {time.strftime('%Y-%m-%d %H:%M:%S')}  "
-                  f"{'dashboard closed' if seen else 'no dashboard ever connected'} - stopping Full Sight")
-            srv.shutdown()
+            srv.stop("the dashboard was closed" if seen else "no dashboard ever connected")
             return
 
 
@@ -343,14 +379,19 @@ def main() -> None:
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--mode", default="normal", choices=["eco", "normal", "turbo"])
     ap.add_argument("--auto-exit", type=float, default=0, metavar="SECONDS",
-                    help="stop this long after the last dashboard window closes (0 = keep running)")
+                    help="stop this long after the last dashboard window closes, unless the tray keeps it (0 = keep running)")
+    ap.add_argument("--tray", dest="tray", action="store_true", default=None,
+                    help="show the eye in the tray even on another port (it shows by default on the usual one)")
+    ap.add_argument("--no-tray", dest="tray", action="store_false", help="no eye in the tray")
     ap.add_argument("--data", default=None, metavar="FOLDER",
                     help="keep this copy's journal, logs and settings in FOLDER (for test/preview copies)")
     args = ap.parse_args()
     os.makedirs(HOME_DATA, exist_ok=True)
     # data/url.txt tells launch.ps1 where the engine ended up. Only the launcher's own copy (default port) writes
-    # it - a test or preview copy on another port must never send FullSight.bat to the wrong engine.
+    # it - a test or preview copy on another port must never send the Start-menu shortcut to the wrong engine. The
+    # same goes for the eye in the tray: only the real copy shows one, unless --tray asks for it.
     handoff = args.port == ap.get_default("port")
+    want_tray = handoff if args.tray is None else args.tray
 
     if already_running(args.port):
         url = f"http://127.0.0.1:{args.port}/"
@@ -387,6 +428,26 @@ def main() -> None:
         with open(URL_FILE, "w", encoding="utf-8") as f:
             f.write(url)
     admin = engine.admin
+
+    tray = settings = None
+    if want_tray:
+        settings = desktop.Settings(engine.data)
+        mode = "with admin rights" if admin else "LIMITED: no admin rights"
+        tray = desktop.Tray(
+            f"Full Sight {VERSION}" + ("" if handoff else f" (port {port})") + ": watching this PC",
+            os.path.join(WEB, "img", "fullsight.ico"),
+            on_open=lambda: open_dashboard(url),
+            on_stop=lambda: srv.stop("the tray menu"),
+            status=lambda: f"Watching this PC, {mode}",
+            # The keep-running choice only means something when closing the window can stop Full Sight. Started at
+            # sign-in (no --auto-exit) it never stops on its own, so the menu doesn't offer it.
+            keep=settings if args.auto_exit > 0 else None,
+        )
+    srv.stop = make_stop(srv, engine, tray)
+    if tray and not tray.start():
+        print("  tray: no eye in the tray this time - Full Sight runs without it")
+        tray = None
+        srv.stop = make_stop(srv, engine, None)
     if not WINDOWLESS:
         winapi.set_console_title(f"FULL SIGHT engine - {url} - close this window to stop")
     print(r"""
@@ -398,24 +459,26 @@ def main() -> None:
                           /____/   SOC + NOC for this PC
 """)
     print(f"  Dashboard : {url}")
-    print(f"  Mode      : {'ADMIN - full sight (packet radar on)' if admin else 'LIMITED - start FullSight.bat and click Yes for full sight'}")
+    print(f"  Mode      : {'ADMIN - full sight (packet radar on)' if admin else 'LIMITED - stop Full Sight, open it again and click Yes for full sight'}")
     print(f"  Alerts log: {engine.alert_log}")
+    print(f"  Tray      : {'the eye is in the tray' if tray and tray.shown else 'waiting for the taskbar' if tray else 'none'}")
     if WINDOWLESS:
         print(f"  Started   : {time.strftime('%Y-%m-%d %H:%M:%S')} without a window (pid {os.getpid()})")
-        print("  The dashboard is the only window - close it (or press its power button) to stop Full Sight.\n")
+        print("  Stop it with the power button in the dashboard, or right-click the eye in the tray.\n")
     else:
         print("  This window IS the engine - minimise it, don't close it.")
         print("  Close it (or use the power button in the dashboard) to stop Full Sight.\n")
     if not args.no_browser:
         threading.Timer(0.8, open_dashboard, args=(url,)).start()
-    if args.auto_exit > 0:
-        threading.Thread(target=exit_with_window, args=(srv, engine, args.auto_exit), daemon=True,
-                         name="fs-window-watch").start()
+    threading.Thread(target=watch, args=(srv, engine, tray, settings, args.auto_exit), daemon=True,
+                     name="fs-window-watch").start()
     try:
         srv.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:
         pass
     finally:
+        if tray:
+            tray.close()
         engine.stop()
         print(f"  {time.strftime('%Y-%m-%d %H:%M:%S')}  Full Sight stopped. Bye!")
         try:  # only remove the hand-off file if it is still ours (another copy may have started since)

@@ -173,7 +173,7 @@ const TUNE = (() => {
       sub.textContent = 'Step 2 of 2 - here is the plan. Untick anything you want to keep as it is.';
       bar.style.width = '100%';
       body.innerHTML = !T.steps.length ? '<div class="tu-empty"><div class="cl-big">&#127942;</div><b>Nothing to do - this PC is already tuned.</b><span class="muted">Run it again in a few weeks.</span></div>'
-        : (locked ? `<div class="tu-warn">${pill('warn', 'LIMITED')} Full Sight isn't running as admin, so ${plural(locked, 'step')} can't run. For the full tune-up: stop Full Sight with the power button, double-click <b>FullSight.bat</b> and click Yes.</div>` : '') + list + kept;
+        : (locked ? `<div class="tu-warn">${pill('warn', 'LIMITED')} Full Sight isn't running as admin, so ${plural(locked, 'step')} can't run. For the full tune-up: ${ADMIN_HOW}.</div>` : '') + list + kept;
       foot.innerHTML = T.steps.length ? `<span><b>${plural(on.length, 'thing')}</b> picked${bytes ? ` · frees about <b>${fmtB(bytes)}</b>` : ''}</span>
         <button class="btn" data-tu="close">NOT NOW</button><button class="btn tune-go sm" data-tu="go"${on.length ? '' : ' disabled'}>&#9889; GO - DO ${on.length}</button>`
         : '<span></span><button class="btn go" data-tu="close">DONE</button>';

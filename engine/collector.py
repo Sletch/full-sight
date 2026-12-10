@@ -222,6 +222,11 @@ class Engine:
                 except (queue.Empty, queue.Full):
                     pass
 
+    def bye(self) -> None:
+        """Full Sight is stopping: tell every open dashboard, so each one closes its own window instead of waiting
+        for an engine that is not coming back."""
+        self._publish("bye", "{}")
+
     def _loop(self) -> None:
         while self.running:
             t0 = time.perf_counter()
@@ -1590,7 +1595,7 @@ class Engine:
         if not isinstance(ips, list):
             return {"ok": False, "msg": "Nothing to watch."}
         if self.radar.status != "on":
-            return {"ok": False, "radar": False, "msg": "Packet-level detail needs the packet radar (admin): start Full Sight with FullSight.bat and click Yes."}
+            return {"ok": False, "radar": False, "msg": "Packet-level detail needs the packet radar (admin): stop Full Sight, open it again and click Yes on the Windows prompt."}
         n = self.radar.watch(ips)
         return {"ok": n > 0, "radar": True, "n": n, "msg": f"Watching every packet to/from {n} address{'es' if n != 1 else ''}." if n else "Only IPv4 addresses can be watched."}
 
@@ -1681,7 +1686,7 @@ class Engine:
 
     def set_radar(self, on: bool) -> dict:
         if not self.admin:
-            return {"ok": False, "msg": "Packet Radar needs admin. Close Full Sight and start it with FullSight.bat (click Yes on the prompt)."}
+            return {"ok": False, "msg": "Packet Radar needs admin. Stop Full Sight, open it again and click Yes on the Windows prompt."}
         self.radar_wanted = on
         if on:
             self.radar.status = "off"
