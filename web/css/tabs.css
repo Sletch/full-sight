@@ -251,6 +251,14 @@ details.plan { margin-top: 8px; font-size: 12px; } details.plan summary { cursor
 .cl-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 150px 140px auto; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 8px;
   border: 1px solid var(--line); background: rgba(8, 13, 24, .55); font-size: 12.5px; }
 .cl-row:hover { border-color: var(--line2); }
+/* CHANGES > THEN AND NOW */
+.rp-sum { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 12.5px; }
+table.rp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.rp th { text-align: left; font-size: 10.5px; letter-spacing: .14em; color: var(--muted); font-weight: 600; padding: 4px 8px; }
+table.rp td { padding: 6px 8px; border-top: 1px solid var(--line); }
+table.rp td:first-child { color: var(--ink); }
+.rp-good { color: var(--good); font-weight: 600; }
+.rp-bad { color: var(--warn); font-weight: 600; }
 /* BALANCE > STREAM SETUP */
 .sk-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; margin-bottom: 6px;
   border-radius: 8px; border: 1px solid var(--line); background: rgba(8, 13, 24, .55); font-size: 12.5px; }

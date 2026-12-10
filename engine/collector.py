@@ -29,6 +29,7 @@ from .cleanup import Cleanup
 from .records import Records
 from .balance import Booster, Doctor
 from .streamkit import StreamKit
+from .report import Report, hp_from, last_boot_seconds
 from .saferoom import FEATURE as SANDBOX_FEATURE, SafeRoom
 from .netintel import DnsMapper, LatencyProbe
 from .sniffer import PacketRadar
@@ -189,6 +190,8 @@ class Engine:
         # is open, rather than taking another snapshot of its own.
         self.streamkit = StreamKit(self.fixer, self.data, names=lambda: {n.lower() for n in list(self.pnames.values())},
                                    version=VERSION)
+        # THEN AND NOW at the top of CHANGES: the first measurement of this PC, now, and the report (engine/report.py).
+        self.report = Report(self.data, self.report_facts, info=self.report_info, version=VERSION)
         psutil.cpu_percent(percpu=True)
         psutil.cpu_times_percent()
 
@@ -1174,6 +1177,14 @@ class Engine:
                 if force or now - last["fort"] >= 60:  # Fortress on: close doors that opened while nobody watched
                     last["fort"] = now
                     self.fixer.fort.sweep(self.exposures())
+                if now - last["report"] >= 60:  # THEN AND NOW: the first measurement once, then one a day
+                    last["report"] = now
+                    if not self.report.d.get("first"):
+                        self.doctor.refresh()  # the first measurement waits for the PC doctor's answers
+                        if self.slow_version > 0 and self.doctor.t and now - self.t_start > 120:
+                            self.report.ensure_first()
+                    else:
+                        self.report.daily()
                 if now - last["stream"] >= 600:  # BACK UP BY ITSELF (off until you turn it on)
                     last["stream"] = now
                     for res in self.streamkit.auto_tick():
@@ -1384,6 +1395,61 @@ class Engine:
                "cpu_avg": sum(cpu) / len(cpu) if cpu else 0, "ram_avg": sum(ram) / len(ram) if ram else 0}
         return {"boost": self.booster.view(rows), "doctor": self.doctor.checks(ctx), "probing": self.doctor.busy and not self.doctor.p,
                 "probed": self.doctor.t, "admin": self.admin, "ncores": self.ncores, "ncpu": self.ncpu}
+
+    # ================================================================= THEN AND NOW (engine/report.py)
+    def report_facts(self) -> dict:
+        """This PC's measurements for the report, each from what the engine already watches. None where it has none."""
+        now = time.time()
+        with self.lock:
+            alerts = list(self.alerts.values())
+            autoruns = list(self.slow.get("autoruns") or [])
+            posture = list(self.slow.get("posture") or [])
+            services = self.slow.get("services_running")
+            cpu_live, ram_live = list(self.hist["cpu"]), list(self.hist["ram"])
+            nproc = len(self.meta)
+        with self.records.lock:
+            day = [m for m in self.records.minutes if m[0] >= now - 86400]
+        if len(day) >= 30:  # half an hour of the day at least: a typical value, not a moment
+            cpu, ram, basis = sum(m[1] for m in day) / len(day), sum(m[3] for m in day) / len(day), "24h"
+        elif cpu_live:
+            cpu, ram, basis = sum(cpu_live) / len(cpu_live), sum(ram_live) / len(ram_live), "minutes"
+        else:
+            cpu = ram = basis = None
+        counted = lambda checks: [sum(1 for c in checks if c.get("state") == "good"),  # noqa: E731
+                                  sum(1 for c in checks if c.get("state") in ("good", "warn", "bad"))]
+        doctor = [c for c in self.balance_view().get("doctor", []) if c.get("state") in ("good", "warn", "bad")]
+        try:
+            free = psutil.disk_usage((os.environ.get("SystemDrive") or "C:") + "\\").free / 1024 ** 3
+        except OSError:
+            free = None
+        return {
+            "hp": hp_from(cpu, ram) if cpu is not None else None,
+            "cpu": round(cpu, 1) if cpu is not None else None,
+            "ram": round(ram, 1) if ram is not None else None,
+            "basis": basis,
+            "boot_s": last_boot_seconds(self.admin),
+            "startup": sum(1 for a in autoruns if a.get("enabled")) if autoruns else None,
+            "services": services or None,
+            "free_gb": round(free, 1) if free is not None else None,
+            "posture": counted(posture) if posture else None,
+            # The PORTS badge's count ("N doors open to your network", core.js): listening sockets in state "open",
+            # one per protocol and port. Not every bound socket: a browser's short-lived UDP ports ("eph") are not doors.
+            "doors": len({(d["proto"], d["port"]) for d in self.exposures() if d.get("state") == "open"}),
+            "doctor": counted(doctor) if doctor else None,
+            "alerts": len(alerts),
+            "alerts_high": sum(1 for a in alerts if a.get("sev") == "high"),
+            "procs": nproc,
+        }
+
+    def report_info(self) -> dict:
+        ram = psutil.virtual_memory().total
+        return dict(self.machine, ram_text=f"{ram / 1024 ** 3:.0f} GB")
+
+    def report_view(self) -> dict:
+        return self.report.view(self.fixer.journal.recent(5000))
+
+    def report_save(self) -> dict:
+        return self.report.save_html(self.fixer.journal.recent(5000))
 
     def saferoom_view(self) -> dict:
         self.doctor.refresh()

@@ -21,6 +21,10 @@ The dashboard shows the running version next to the logo.
   **FULL SIGHT IS OFF** and closes itself, instead of sitting on ENGINE OFFLINE.
 - **No more "double-click FullSight.bat".** Messages say how to get admin rights in words ("stop Full Sight, open it
   again and click Yes"), and the offline box points at the Start menu.
+- **THEN AND NOW**, at the top of CHANGES: this PC when Full Sight first measured it, this PC now, and which way
+  each measure went: typical System HP, Windows start-up time, start-up apps, services, free space, security and
+  Old-PC Doctor checks, doors, alerts, typical CPU and memory. **SAVE REPORT** writes it, with what Full Sight
+  changed, to one HTML file in `Documents\Full Sight\Reports`.
 - **STREAM SETUP**, in BALANCE: dated backups of OBS Studio and Streamlabs Desktop, with the pictures, videos and
   sounds your scenes show, never your stream key. **PUT IT BACK** is a confirmed fix with UNDO. Optional automatic
   backups when the setup changes.
@@ -40,7 +44,7 @@ The dashboard shows the running version next to the logo.
 - **Quarantine never takes a Python** install, at any depth: a per-user Python in
   `%LOCALAPPDATA%\Programs\Python` could slip past the old check.
 - Tests: `test_tray.py` (the tray, and the real engine's goodbye and auto-stop), `test_streamkit.py`, and
-  `test_gamefps.py` (on real processes: Windows passes Below normal on, and Boost repairs it).
+  `test_gamefps.py` (on real processes: Windows passes Below normal on, and Boost repairs it), `test_report.py`.
 
 ## 1.1.0 - 2026-11-29
 

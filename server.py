@@ -159,6 +159,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._json(eng.saferoom_view())
             if path == "/api/streamkit":
                 return self._json(eng.streamkit.view())
+            if path == "/api/report":
+                return self._json(eng.report_view())
             if path == "/api/flow":
                 ips = [x for x in q.get("ips", [""])[0].split(",") if x][:32]
                 return self._json(eng.flow_view(ips, int(q.get("since", ["0"])[0] or 0)))
@@ -285,6 +287,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return eng.saferoom.launch(str(b.get("url", "")), b.get("gpu"))
         if a == "saferoom_site":
             return eng.saferoom.sites(add=b.get("add") if isinstance(b.get("add"), dict) else None, remove=b.get("remove"))
+        if a == "report_save":
+            return eng.report_save()
+        if a == "report_restart":
+            return eng.report.restart()
         if a == "stream_backup":
             return eng.streamkit.backup(str(b.get("app", "")))
         if a == "stream_auto":
