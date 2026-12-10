@@ -7,7 +7,8 @@
 4. The real engine, on a spare port with a throwaway data folder: the power button's shutdown tells an open
    dashboard goodbye before the engine stops, and the engine exits by itself.
 5. Started the way the Start menu starts it (--auto-exit) without a tray, it still stops once its window closes.
-Nothing here changes Windows. Part 3 shows the eye in the tray for a moment, if a taskbar is there to show it.
+Nothing here changes Windows, and nothing shows on the desktop: part 3 records what the tray asks the shell for
+instead of passing it on (2026-12-11: passed on, every test run put a real "Full Sight test" notification on screen).
 """
 import ctypes
 import http.client
@@ -55,6 +56,18 @@ assert desktop.app_window(url, r"C:\Program Files\Mozilla Firefox\firefox.exe") 
 assert desktop.app_window(url, None) is None
 
 # ---------------------------------------------------------------- 3. the tray window
+# What the tray asks the shell for (add the eye, show a notification, take the eye out) is recorded and answered
+# "done", never passed to Windows: a test must not put an icon or a notification on somebody's screen.
+asked = []
+
+
+def fake_shell(msg, nid):
+    n = nid._obj
+    asked.append((msg, n.uFlags, n.szInfoTitle, n.szInfo))
+    return True
+
+
+desktop._Shell_NotifyIconW = fake_shell
 opened, stopped = [], []
 tmp = tempfile.mkdtemp(prefix="fs-tray-")
 settings = desktop.Settings(tmp)
@@ -82,9 +95,13 @@ assert tray.keep_running() == tray.shown, "keeps running only while the eye is r
 settings.set("keep", False)
 assert not tray.keep_running() and desktop.Settings(tmp).get("keep") is False, "the choice is saved"
 tray.notify("Full Sight test", "a notification must not crash the tray")
-time.sleep(0.2)
+assert wait(lambda: any(m == desktop.NIM_MODIFY and f & desktop.NIF_INFO for m, f, *_ in asked)), \
+    "notify() hands the notification to the tray's own thread, which asks the shell for it"
+assert any(t == "Full Sight test" and i == "a notification must not crash the tray"
+           for m, f, t, i in asked if f & desktop.NIF_INFO), asked
 tray.close()
 assert wait(lambda: tray.hwnd is None) and not tray.shown, "close() takes the eye out and ends the window"
+assert asked[0][0] == desktop.NIM_ADD and any(m == desktop.NIM_DELETE for m, *_ in asked), "added, then taken out"
 assert not stopped
 
 
