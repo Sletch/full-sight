@@ -251,6 +251,16 @@ details.plan { margin-top: 8px; font-size: 12px; } details.plan summary { cursor
 .cl-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 150px 140px auto; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 8px;
   border: 1px solid var(--line); background: rgba(8, 13, 24, .55); font-size: 12.5px; }
 .cl-row:hover { border-color: var(--line2); }
+/* BALANCE > STREAM SETUP */
+.sk-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; margin-bottom: 6px;
+  border-radius: 8px; border: 1px solid var(--line); background: rgba(8, 13, 24, .55); font-size: 12.5px; }
+.sk-row.gone { opacity: .5; }
+.sk-ic { text-align: center; font-weight: 700; }
+.sk-ic.good { color: var(--good); }
+.sk-ic.warn { color: var(--warn); }
+.sk-acts { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.sk-auto { margin: 6px 0 2px; }
+.warn-t { color: var(--warn); cursor: help; }
 .cl-row.done { opacity: .55; }
 .cl-ic { font-size: 18px; text-align: center; }
 .cl-main { min-width: 0; line-height: 1.45; }

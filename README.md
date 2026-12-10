@@ -155,7 +155,7 @@ in each one.
 | **SERVICES** | The Service Advisor. |
 | **CLEANUP** | Caches, leftover folders, unused apps and broken start-up entries. Tick what you want gone. Everything goes to a same-drive quarantine first, so you can put it back. |
 | **RECORDS** | 24 hours of CPU, boots and crashes, what starts with Windows, what came back after you ended it, and who caused each spike. |
-| **BALANCE** | Foreground Boost (the app you're using gets the CPU first), the pressure map, and the Old-PC Doctor's one-click fixes for slow PCs. |
+| **BALANCE** | Foreground Boost (the app you're using gets the CPU first), the pressure map, the Old-PC Doctor's one-click fixes for slow PCs, and **STREAM SETUP**: dated backups of OBS Studio and Streamlabs (see below). |
 | **SAFE ROOM** | Opens a sketchy website in Windows Sandbox, a throwaway Windows that is wiped when you close it. It needs Windows 10/11 Pro. |
 | **CHANGES** | Every change Full Sight has made, with one-click undo. |
 
@@ -202,6 +202,26 @@ These are what last:
 - **CLEANUP:** remove the apps you don't use at all.
 
 END SELECTED is for right now, for example when a game needs the memory or something misbehaves.
+
+### Can Full Sight back up my OBS or Streamlabs setup?
+
+Yes: BALANCE > **STREAM SETUP**, for OBS Studio and Streamlabs Desktop. It came from a streamer who reset both by
+accident and lost every overlay.
+
+- **BACK UP NOW** saves a dated `.zip` in `Documents\Full Sight\Stream backups`, outside the apps' own folders, so
+  resetting or uninstalling them doesn't take the backups too. Tick **Back up by itself when the setup changes** and
+  Full Sight checks every 10 minutes and keeps the last 10 of each.
+- **In a backup:** every scene collection, OBS's profiles and settings, and the pictures, videos and sounds your scenes
+  show (up to 200 MB a file, 2 GB in all; anything left out is listed).
+- **Never in a backup:** your stream key, or any token or password in OBS's settings. After putting a backup back,
+  paste your key again from your Twitch, YouTube or Kick dashboard. Alert and widget links do stay in, because the
+  overlays need them, so keep the zips to yourself.
+- **PUT IT BACK** works like every fix: it's confirmed first, it needs OBS and Streamlabs closed, and Full Sight backs
+  up what's there now before it changes anything, so **UNDO** in CHANGES puts that back. Pictures and videos only go
+  back where they're missing, never over a file that's there.
+- **Signed in to Streamlabs?** Streamlabs also keeps your scene collections on its own servers, and signing in on a
+  fresh install brings them back. The pictures and videos on your PC aren't there: these backups have them.
+- Each zip has a READ ME saying how to put it back by hand, without Full Sight.
 
 ### Can I undo a priority change?
 
@@ -288,6 +308,8 @@ file stays on your PC.
   - reverse-DNS lookups for the addresses your PC already talks to;
   - VirusTotal, which opens in your browser only when you click it. It gets the file's SHA-256 fingerprint, never
     the file.
+- STREAM SETUP's backups stay in your Documents folder. If OneDrive backs that folder up, OneDrive copies them online,
+  as it does everything else there.
 
 ## Files
 
@@ -307,6 +329,7 @@ engine/
   advisor.py       the Service Advisor
   cleanup.py       caches, leftovers, unused apps, broken entries, quarantine
   balance.py       Foreground Boost, pressure map, Old-PC Doctor
+  streamkit.py     STREAM SETUP: OBS Studio and Streamlabs backups, and putting one back
   records.py       the 24-hour diary behind RECORDS
   saferoom.py      Windows Sandbox launcher
 web/               the dashboard (HTML/CSS/JS, no build step)

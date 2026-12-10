@@ -157,6 +157,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._json(eng.balance_view())
             if path == "/api/saferoom":
                 return self._json(eng.saferoom_view())
+            if path == "/api/streamkit":
+                return self._json(eng.streamkit.view())
             if path == "/api/flow":
                 ips = [x for x in q.get("ips", [""])[0].split(",") if x][:32]
                 return self._json(eng.flow_view(ips, int(q.get("since", ["0"])[0] or 0)))
@@ -283,6 +285,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return eng.saferoom.launch(str(b.get("url", "")), b.get("gpu"))
         if a == "saferoom_site":
             return eng.saferoom.sites(add=b.get("add") if isinstance(b.get("add"), dict) else None, remove=b.get("remove"))
+        if a == "stream_backup":
+            return eng.streamkit.backup(str(b.get("app", "")))
+        if a == "stream_auto":
+            return eng.streamkit.set_auto(bool(b.get("on")))
+        if a == "stream_reveal":
+            return eng.streamkit.reveal(str(b.get("id", "")))
+        if a == "stream_folder":
+            return eng.streamkit.open_folder()
         if a == "shutdown":
             threading.Thread(target=self.server.stop, args=("the power button",), daemon=True).start()
             return {"ok": True, "msg": "Full Sight is stopping. Bye!"}

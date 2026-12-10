@@ -28,11 +28,12 @@ from .advisor import Advisor
 from .cleanup import Cleanup
 from .records import Records
 from .balance import Booster, Doctor
+from .streamkit import StreamKit
 from .saferoom import FEATURE as SANDBOX_FEATURE, SafeRoom
 from .netintel import DnsMapper, LatencyProbe
 from .sniffer import PacketRadar
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
 SYSROOT = os.environ.get("SystemRoot", r"C:\Windows").lower()
@@ -184,6 +185,10 @@ class Engine:
         self.booster = Booster(self.pid, self._fix_event)
         self.doctor = Doctor()
         self.saferoom = SafeRoom(self.data, self.admin)
+        # STREAM SETUP on BALANCE: OBS and Streamlabs backups. It asks the engine's own process list whether either app
+        # is open, rather than taking another snapshot of its own.
+        self.streamkit = StreamKit(self.fixer, self.data, names=lambda: {n.lower() for n in list(self.pnames.values())},
+                                   version=VERSION)
         psutil.cpu_percent(percpu=True)
         psutil.cpu_times_percent()
 
@@ -1167,6 +1172,12 @@ class Engine:
                 if force or now - last["fort"] >= 60:  # Fortress on: close doors that opened while nobody watched
                     last["fort"] = now
                     self.fixer.fort.sweep(self.exposures())
+                if now - last["stream"] >= 600:  # BACK UP BY ITSELF (off until you turn it on)
+                    last["stream"] = now
+                    for res in self.streamkit.auto_tick():
+                        if res.get("ok"):
+                            with self.lock:
+                                self._event("fix", "info", res["msg"])
             except Exception:
                 traceback.print_exc()
             if changed:
