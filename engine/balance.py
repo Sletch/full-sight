@@ -22,7 +22,7 @@ import psutil
 from . import fixer as fxm
 from . import kb
 from .fixer import NEED_ADMIN, FixError, Fixer, fix, op, ps, run
-from .winapi import HKCU, HKLM, reg_get
+from .winapi import HKCU, HKLM, reg_get, step_back
 
 GUID = {"high": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", "balanced": "381b4222-f694-41f0-9685-ff5bb260df2e",
         "saver": "a1841308-3541-4fab-bc81-f71556f20b4a", "ultimate": "e9a42b02-d5df-448d-aa00-03f14749eb61"}
@@ -33,6 +33,24 @@ NEVER_TOUCH = {"audiodg.exe", "dwm.exe", "csrss.exe", "explorer.exe", "winlogon.
                "searchui.exe", "searchapp.exe", "sihost.exe", "taskmgr.exe",
                "obs64.exe", "obs32.exe", "discord.exe", "spotify.exe", "vlc.exe"}   # audio/voice/streaming apps keep their slot
 NEVER_TOUCH |= kb.VPN_PROCS                  # VPN apps are hands-off
+# Game launchers and clients, anti-cheat, and what streamers run beside a game: never slowed (2026-12-11).
+# A LAUNCHER MATTERS MOST. Windows gives a program started by a Below-normal program the same Below-normal priority
+# (CreateProcess: a child of an IDLE or BELOW_NORMAL parent inherits its class). Foreground Boost slowed the Riot Client
+# while it patched in the background; the League client it then started was Below normal, and so was the match the client
+# started after that, playing at Below normal against a stream encoder at normal priority. Booster also repairs any
+# program that inherits its slowness (repair_inherited), so this list is the first guard, not the only one.
+GAMING = {
+    "riotclientservices.exe", "riotclientux.exe", "riotclientuxrender.exe", "leagueclient.exe", "leagueclientux.exe",
+    "leagueclientuxrender.exe", "league of legends.exe", "vgc.exe", "vgtray.exe",                       # Riot, Vanguard
+    "steam.exe", "steamservice.exe", "steamwebhelper.exe", "epicgameslauncher.exe", "epicwebhelper.exe",
+    "battle.net.exe", "agent.exe", "eadesktop.exe", "eabackgroundservice.exe", "origin.exe", "upc.exe",
+    "ubisoftconnect.exe", "galaxyclient.exe", "gamingservices.exe", "xboxpcapp.exe",                      # launchers
+    "easyanticheat.exe", "easyanticheat_eos.exe", "beservice.exe", "faceitclient.exe", "faceit.exe",       # anti-cheat
+    "streamlabs desktop.exe", "streamlabs obs.exe", "xsplit.core.exe", "twitch studio.exe", "nvidia broadcast.exe",
+    "nvcontainer.exe", "streamdeck.exe", "wavelink.exe", "voicemeeter.exe", "voicemeeterpro.exe",
+    "voicemeeter8.exe", "voicemeeter8x64.exe", "ts3client_win64.exe", "mumble.exe",                       # streaming, voice
+}
+NEVER_TOUCH |= GAMING
 # Windows background workers that are safe to slow down (they already run at low priority on newer Windows)
 BG_WORKERS = {"searchindexer.exe", "searchprotocolhost.exe", "searchfilterhost.exe", "tiworker.exe", "compattelrunner.exe", "mousocoreworker.exe",
               "usocoreworker.exe", "wsappx.exe", "sppsvc.exe", "musnotification.exe", "dismhost.exe", "msiexec.exe", "backgroundtaskhost.exe"}
@@ -60,6 +78,12 @@ class Booster:
         self.self_pid = self_pid
         self.on_event = on_event
         self.lowered: dict[int, dict] = {}     # pid -> {ct, name, old, t}
+        # Programs whose children may have inherited Below normal from Full Sight: everything it slowed (since when) and
+        # everything it repaired (since it started). Kept until the program exits, because a launcher put back to normal
+        # can still have started a child while it was slow.
+        self.tainted: dict[int, tuple[float, float]] = {}  # pid -> (create time, slow since)
+        self.checked: set[int] = set()                     # programs already looked at for an inherited priority
+        self.repaired = 0
         self.fg = (0, "")
         self.lock = threading.Lock()
         self.last = 0.0
@@ -92,44 +116,92 @@ class Booster:
     def _restore_all(self) -> int:
         n = sum(1 for pid, rec in list(self.lowered.items()) if self._restore(pid, rec))
         self.lowered.clear()
+        # tainted stays: a program started in the last two seconds may still hold the slow priority it inherited, and
+        # the repair keeps running after the boost is off until every program Full Sight slowed has closed.
         return n
 
-    def tick(self, now: float, meta: dict, hog: dict, admin: bool) -> None:
-        """Called from the engine tick (every ~2 s is plenty)."""
-        if not self.on or now - self.last < 2:
+    def repair_inherited(self, meta: dict, parent_of) -> list[str]:
+        """Put back to normal every program that inherited Below normal from a program Foreground Boost slowed.
+
+        Windows hands a slowed program's priority to every program it starts, and on down the line: a slowed launcher
+        starts a game client, which starts the match. Each new program is looked at once, oldest first so a parent is
+        repaired before its child is judged, and only one that started after its parent was slowed, and is Below normal
+        now, goes back to normal. Returns their names, for the kill feed."""
+        fixed = []
+        new = sorted((pid for pid in meta if pid not in self.checked), key=lambda p: meta[p].get("ct") or 0)
+        for pid in new:
+            self.checked.add(pid)
+            par = parent_of(pid)
+            t = self.tainted.get(par)
+            if not t or pid in (0, 4, self.self_pid):
+                continue
+            try:
+                p = psutil.Process(pid)
+                ct = p.create_time()
+                pp = psutil.Process(par)
+                if abs(pp.create_time() - t[0]) > 1 or ct < t[1]:
+                    continue  # a new program with an old one's number, or started before its parent was slowed
+                if p.nice() != psutil.BELOW_NORMAL_PRIORITY_CLASS:
+                    continue
+                p.nice(psutil.NORMAL_PRIORITY_CLASS)
+            except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+                continue
+            self.tainted[pid] = (ct, ct)
+            self.repaired += 1
+            m = meta.get(pid) or {}
+            fixed.append(m.get("fn") or m.get("name") or f"PID {pid}")
+        return fixed
+
+    def tick(self, now: float, meta: dict, hog: dict, admin: bool, rows: dict | None = None) -> None:
+        """Called from the engine tick (every ~2 s is plenty). `rows` is the engine's process snapshot (pid -> (row, ...),
+        row[1] = the parent's pid), for the programs a slowed one started."""
+        if (not self.on and not self.tainted) or now - self.last < 2:
             return
         self.last = now
         with self.lock:
-            fg = foreground_pid()
-            fm = meta.get(fg) or {}
-            fg_name = (fm.get("name") or "").lower()
-            self.fg = (fg, fm.get("fn") or fm.get("name") or "")
-            # the app you switched to gets its priority back straight away (all its processes)
-            for pid, rec in list(self.lowered.items()):
-                if pid == fg or (fg_name and rec["name"].lower() == fg_name) or pid not in meta:
-                    self._restore(pid, rec)
-                    self.lowered.pop(pid, None)
-            for pid, e in hog.items():
-                if e < HOG_PCT or pid in self.lowered or pid in (0, 4, fg, self.self_pid):
-                    continue
-                m = meta.get(pid)
-                if not m:
-                    continue
-                low = m["name"].lower()
-                if low == fg_name or low in NEVER_TOUCH or m.get("safe") == "crit" or fxm.ROOT.lower() in (m.get("cmd") or "").lower():
-                    continue                                  # (the last one: another copy of Full Sight)
-                mine = self.me and m.get("user") and m["user"].lower() == self.me.lower()
-                if not (mine or (admin and low in BG_WORKERS)):
-                    continue                                  # other users' and system processes stay as they are
-                try:
-                    p = psutil.Process(pid)
-                    old = p.nice()
-                    if old != psutil.NORMAL_PRIORITY_CLASS:
-                        continue                              # someone chose its priority on purpose - leave it
-                    p.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
-                    self.lowered[pid] = {"ct": p.create_time(), "name": m["name"], "fn": m.get("fn") or m["name"], "old": old, "t": now}
-                except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
-                    continue
+            for pid in [p for p in self.tainted if p not in meta]:
+                del self.tainted[pid]
+            self.checked &= set(meta)
+            if self.on:
+                self._boost(meta, hog, admin, now)
+            if rows is not None:
+                for name in self.repair_inherited(meta, lambda pid: (rows.get(pid) or ((0, 0),))[0][1]):
+                    self.on_event("prio", "info", f"{name} is back to normal priority: it was started by a program Foreground "
+                                                  "Boost had slowed, and Windows passes that on")
+
+    def _boost(self, meta: dict, hog: dict, admin: bool, now: float) -> None:
+        """Slow the background hogs and give the app in front back what it lost. Under self.lock."""
+        fg = foreground_pid()
+        fm = meta.get(fg) or {}
+        fg_name = (fm.get("name") or "").lower()
+        self.fg = (fg, fm.get("fn") or fm.get("name") or "")
+        # the app you switched to gets its priority back straight away (all its processes)
+        for pid, rec in list(self.lowered.items()):
+            if pid == fg or (fg_name and rec["name"].lower() == fg_name) or pid not in meta:
+                self._restore(pid, rec)
+                self.lowered.pop(pid, None)
+        for pid, e in hog.items():
+            if e < HOG_PCT or pid in self.lowered or pid in (0, 4, fg, self.self_pid):
+                continue
+            m = meta.get(pid)
+            if not m:
+                continue
+            low = m["name"].lower()
+            if low == fg_name or low in NEVER_TOUCH or m.get("safe") == "crit" or fxm.ROOT.lower() in (m.get("cmd") or "").lower():
+                continue                                  # (the last one: another copy of Full Sight)
+            mine = self.me and m.get("user") and m["user"].lower() == self.me.lower()
+            if not (mine or (admin and low in BG_WORKERS)):
+                continue                                  # other users' and system processes stay as they are
+            try:
+                p = psutil.Process(pid)
+                old = p.nice()
+                if old != psutil.NORMAL_PRIORITY_CLASS:
+                    continue                              # someone chose its priority on purpose - leave it
+                p.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+                self.lowered[pid] = {"ct": p.create_time(), "name": m["name"], "fn": m.get("fn") or m["name"], "old": old, "t": now}
+                self.tainted[pid] = (p.create_time(), now)
+            except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+                continue
 
     def view(self, rows: dict) -> dict:
         with self.lock:
@@ -194,6 +266,7 @@ class Doctor:
         self.busy = True
 
         def work():
+            step_back()
             try:
                 p = probe()
                 p["plans"], p["plan"] = power_plans()
