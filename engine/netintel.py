@@ -27,6 +27,7 @@ class DnsMapper:
             threading.Thread(target=self._ptr_worker, daemon=True, name=f"fs-ptr{i}").start()
 
     def _cache_loop(self) -> None:
+        winapi.step_back()
         while True:
             try:
                 self.refresh_cache()
@@ -63,6 +64,7 @@ class DnsMapper:
         return None
 
     def _ptr_worker(self) -> None:
+        winapi.step_back()
         while True:
             ip = self.q.get()
             try:
@@ -103,6 +105,7 @@ class LatencyProbe:
         return {t["ip"] for t in self.targets}
 
     def _loop(self) -> None:
+        winapi.step_back()
         pinger = winapi.Pinger()
         last_gw = time.time()
         while True:

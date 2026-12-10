@@ -1371,6 +1371,7 @@ class Fortress:
         self.busy.add(rn)
 
         def work():
+            winapi.step_back()
             try:
                 with self.fx.lock:
                     fw_create([fw_rule(t, lbl, group="Full Sight Fortress")])
@@ -1398,6 +1399,7 @@ class Fortress:
         self.busy.update(names)
 
         def work():
+            winapi.step_back()
             try:
                 with self.fx.lock:
                     fw_create([fw_rule(t, lbl, group="Full Sight Fortress") for t, lbl in todo])

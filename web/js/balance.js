@@ -25,7 +25,7 @@
             <div class="ph-r"><button class="btn sm" id="bl-boost">-</button></div></div>
           <div class="cd">The app you're using gets the CPU first: anything else burning CPU drops to <b>below-normal priority</b> until you switch to it.
             Nothing is closed and nothing is permanent - turn it off and every program is back to normal.</div>
-          <div class="hint" style="margin-top:6px">Never touched: Windows itself, audio, Discord/Spotify/OBS (so calls and music don't stutter), VPN apps and Full Sight.</div>
+          <div class="hint" style="margin-top:6px">Never touched: Windows itself, audio, Discord/Spotify/OBS/Streamlabs (so calls, music and streams don't stutter), game launchers and anti-cheat (a program they start would inherit the low priority), VPN apps and Full Sight.</div>
           <div id="bl-low" class="cl-list" style="margin-top:10px"></div></section>
         <section class="panel"><div class="ph"><h2>FULL SIGHT'S FOOTPRINT</h2><span class="ph-sub">what watching costs this PC</span>
             <div class="ph-r" id="bl-guard"></div></div>

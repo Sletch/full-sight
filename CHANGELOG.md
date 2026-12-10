@@ -24,12 +24,23 @@ The dashboard shows the running version next to the logo.
 - **STREAM SETUP**, in BALANCE: dated backups of OBS Studio and Streamlabs Desktop, with the pictures, videos and
   sounds your scenes show, never your stream key. **PUT IT BACK** is a confirmed fix with UNDO. Optional automatic
   backups when the setup changes.
+- **Games keep their frame rate.**
+  - Windows gives a program started by a Below-normal program the same Below-normal priority. Foreground Boost slowed
+    busy background programs, game launchers included, so a slowed launcher could start the game client, and the
+    match, at Below normal. A League player lost frames that way while streaming.
+  - Foreground Boost now never slows game launchers and clients, anti-cheat or streaming and voice apps (Riot Client,
+    League, Vanguard, Steam, Epic, Battle.net, EA, Ubisoft, Streamlabs, XSplit, NVIDIA Broadcast and more).
+  - Anything started by a program Boost slowed goes back to normal at once, child and grandchild, even after Boost
+    is turned off.
+  - Full Sight's own work (the engine, the packet radar, scans) runs one notch below normal priority, so it never wins
+    the CPU from a game or a stream encoder. The program itself stays at normal, so what it opens isn't slowed.
 - **Your real default browser.** Newer Windows 11 keeps the default browser in a new place and can leave an old
   choice in the old one, so Full Sight could open in Edge when Chrome was your default. It reads the new place first.
 - **An admin engine opens the dashboard as you**, with the desktop's rights, so the tray's Open gets an app window.
 - **Quarantine never takes a Python** install, at any depth: a per-user Python in
   `%LOCALAPPDATA%\Programs\Python` could slip past the old check.
-- Tests: `test_tray.py` (the tray, and the real engine's goodbye and auto-stop) and `test_streamkit.py`.
+- Tests: `test_tray.py` (the tray, and the real engine's goodbye and auto-stop), `test_streamkit.py`, and
+  `test_gamefps.py` (on real processes: Windows passes Below normal on, and Boost repairs it).
 
 ## 1.1.0 - 2026-11-29
 

@@ -24,7 +24,7 @@ from . import kb
 from .fixer import (NEED_ADMIN, NEVER_QUARANTINE, QROOT_NAME, STARTUP_WHERE, UNINSTALL_KEYS, FixError, Fixer, fix,
                     fix_sig, in_quarantine, kept_app, op, own_dir, qroots)
 from .sweep import exe_from_cmd
-from .winapi import HKCU, HKLM, reg_get, reg_subkeys, reg_values
+from .winapi import HKCU, HKLM, reg_get, reg_subkeys, reg_values, step_back
 
 E = os.environ.get
 SYSROOT = E("SystemRoot", r"C:\Windows")
@@ -371,6 +371,7 @@ class Cleanup:
             self.r.update(phase=name, pct=pct)
 
     def _run(self, ctx: dict) -> None:
+        step_back()  # a junk scan reads the whole disk: it waits for whatever you're doing
         try:
             t0 = time.time()
             ctx = dict(ctx)

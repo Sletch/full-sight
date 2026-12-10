@@ -17,6 +17,8 @@ from collections import deque
 
 import psutil
 
+from . import winapi
+
 SAMPLE = 48
 WATCH_KEEP = 400      # packets the inspector keeps for the conversation you clicked
 WATCH_TTL = 45.0      # the watch switches itself off this long after the inspector stops asking
@@ -90,6 +92,7 @@ class PacketRadar:
         return ips
 
     def _run(self) -> None:
+        winapi.step_back()  # a busy network must not make the packet radar compete with a game
         socks = []
         try:
             for ip in self._local_ips():

@@ -1,7 +1,7 @@
 """Full Sight - Windows API layer (ctypes, zero extra dependencies).
 
 Thin wrappers so Full Sight can read the machine with almost no CPU cost.
-Everything in this module only READS the system.
+Everything in this module only READS the system - except step_back(), which lowers Full Sight's own thread.
 """
 from __future__ import annotations
 
@@ -31,6 +31,31 @@ def is_admin() -> bool:
         return bool(_shell.IsUserAnAdmin())
     except OSError:
         return False
+
+
+_k32t = ctypes.WinDLL("kernel32")  # its own copy, so these prototypes touch nothing else in this module
+_k32t.GetCurrentThread.restype = wt.HANDLE
+_k32t.SetThreadPriority.argtypes = [wt.HANDLE, ctypes.c_int]
+_k32t.GetThreadPriority.argtypes = [wt.HANDLE]
+THREAD_PRIORITY_BELOW_NORMAL = -1
+
+
+def step_back() -> None:
+    """Run the calling thread one notch below normal priority, so Full Sight's own work never wins the CPU from the
+    program you are using: a game, or the encoder streaming it. Called first thing in each of the engine's worker
+    threads (2026-12-11, after a League player's frame rate fell with Full Sight running).
+
+    The PROCESS stays at normal priority, on purpose. Windows hands a process's priority class to every program it
+    starts (the dashboard window, Explorer, Windows Sandbox, a fix's helper), and a thread's priority it does not."""
+    try:
+        _k32t.SetThreadPriority(_k32t.GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)
+    except OSError:
+        pass
+
+
+def thread_priority() -> int:
+    """The calling thread's priority: 0 normal, -1 below normal. For the tests."""
+    return int(_k32t.GetThreadPriority(_k32t.GetCurrentThread()))
 
 
 def set_console_title(title: str) -> None:

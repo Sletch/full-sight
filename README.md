@@ -203,6 +203,26 @@ These are what last:
 
 END SELECTED is for right now, for example when a game needs the memory or something misbehaves.
 
+### My game's frame rate dropped with Full Sight running. Is it Full Sight?
+
+It can have been, through **Foreground Boost**, before 1.2.0. Windows gives a program started by a Below-normal
+program the same Below-normal priority. Boost slowed busy background programs, game launchers included, so a launcher
+slowed while it patched could start the game client, and the client the match, at Below normal. Against a stream
+encoder at normal priority, the game then lost.
+
+1.2.0 never slows a game launcher, game client, anti-cheat or streaming app, puts anything a slowed program starts back
+to normal straight away, and runs Full Sight's own work one notch below normal. To check a PC:
+
+1. **Task Manager > Details**, during a match: right-click the game (for League, `League of Legends.exe`) > **Set
+   priority**. If it says **Below normal**, that was it.
+2. In **BALANCE**, turn **Foreground Boost** off, then close and reopen the game's launcher. A launcher slowed before
+   1.2.0 keeps handing Below normal on until it restarts.
+3. Still slow? Stop Full Sight with **⏻** (closing the window isn't enough: it keeps running in the tray) and play a
+   match. Same frame rate means it isn't Full Sight.
+4. **CHANGES** lists everything Full Sight ever changed, with **UNDO**.
+5. Streaming at the same time? A CPU encoder (x264) is the usual reason a game loses frames. A GPU encoder (NVENC,
+   AMF or Quick Sync, in Streamlabs or OBS under Settings > Output) costs the game far less.
+
 ### Can Full Sight back up my OBS or Streamlabs setup?
 
 Yes: BALANCE > **STREAM SETUP**, for OBS Studio and Streamlabs Desktop. It came from a streamer who reset both by

@@ -233,6 +233,7 @@ class Engine:
         self._publish("bye", "{}")
 
     def _loop(self) -> None:
+        winapi.step_back()  # the engine never wins the CPU from the program you're using
         while self.running:
             t0 = time.perf_counter()
             try:
@@ -651,7 +652,7 @@ class Engine:
         self.fixer.fort.refresh()
         with self.lock:
             nthr, nhnd = self._tick_procs(snap, now, dt, first)
-            self.booster.tick(now, self.meta, self.hog, self.admin)
+            self.booster.tick(now, self.meta, self.hog, self.admin, self.rows)
             conns, listen, port_pid, ltcp, ludp = self._tick_net(now, first)
             sysd = self._tick_sys(now, dt, nthr, nhnd)
             if not first:
@@ -1081,6 +1082,7 @@ class Engine:
 
     # ================================================================= slow sweeps
     def _slow_loop(self) -> None:
+        winapi.step_back()
         last = collections.defaultdict(float)
         for _ in range(100):  # the host checks need the first process snapshot
             if self.first_done:
