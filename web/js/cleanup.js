@@ -152,7 +152,7 @@
       <h4 class="lt-h">WINDOWS' OWN CLEANERS</h4>
       <div class="cards"><div class="card"><div class="ct"><span class="cn">Recycle Bin</span><b class="cl-size">${fmtB(rb[0])}</b></div>
         <div class="cd">${rb[1] ? `${fmtN(rb[1])} item${rb[1] === 1 ? '' : 's'} waiting to be emptied.` : 'Empty.'} Disk Cleanup can empty it too.</div>${fixBtns('cl:win', win, null, 2)}</div></div>
-      ${isAdmin() ? '' : '<div class="hint" style="margin-top:8px">Some caches (Windows temp, crash dumps, old update downloads) need admin - start Full Sight with FullSight.bat and click Yes.</div>'}</section>`;
+      ${isAdmin() ? '' : '<div class="hint" style="margin-top:8px">Some caches (Windows temp, crash dumps, old update downloads) need admin: ' + ADMIN_HOW + '.</div>'}</section>`;
   }
   // ---------------------------------------------------------------- LEFTOVERS
   function leftovers(el, d) {
@@ -253,19 +253,19 @@
   // ---------------------------------------------------------------- TICK BOXES: pick several, confirm once, they run one by one
   const BULK = {
     caches: { list: d => (d.caches || []).filter(c => !c.done), key: c => 'c:' + c.id, name: c => c.label, bytes: c => c.bytes, noun: ['cache', 'caches'],
-      can: c => !c.admin || isAdmin(), cant: 'Needs admin: start Full Sight with FullSight.bat', pre: c => c.fixes[0].risk === 'safe', safe: true,
+      can: c => !c.admin || isAdmin(), cant: 'Needs admin: ' + ADMIN_HOW, pre: c => c.fixes[0].risk === 'safe', safe: true,
       acts: [{ label: 'CLEAR', cls: 'go', verb: 'Clearing', ic: '&#129529;', done: 'cleared', go: 'CLEAR THEM', run: c => runFix(c.fixes[0], null, true),
         title: n => `Clear ${n} cache${n === 1 ? '' : 's'}?`,
         body: b => `<p>Frees about <b>${fmtB(b)}</b>. Programs rebuild these when they need them (a game may stutter once while its shaders rebuild).</p>`,
         facts: `${pill('good', 'SAFE')} ${pill('serious', 'ONE-WAY - THEY REBUILD')} ${pill('info', 'FILES IN USE ARE SKIPPED')}` }] },
     leftovers: { list: d => (d.orphans || []).filter(o => !o.done), key: o => o.path, name: o => o.name, bytes: o => o.bytes, noun: ['folder', 'folders'],
-      can: o => isAdmin() || !/^Program/.test(o.where), cant: 'Program Files and ProgramData folders need admin: start Full Sight with FullSight.bat', pre: o => !o.mine && !o.onpath, safe: true,
+      can: o => isAdmin() || !/^Program/.test(o.where), cant: 'Program Files and ProgramData folders need admin: ' + ADMIN_HOW, pre: o => !o.mine && !o.onpath, safe: true,
       acts: [{ label: 'MOVE TO QUARANTINE', cls: 'go', verb: 'Moving', ic: '&#128193;', done: 'moved to quarantine', go: 'MOVE THEM', run: o => runFix(o.fixes[0], null, true),
         title: n => `Move ${n} folder${n === 1 ? '' : 's'} to quarantine?`,
         body: b => `<p><b>${fmtB(b)}</b> moves into Full Sight's quarantine on the same drive - nothing is deleted. PUT BACK in QUARANTINE (or UNDO in CHANGES) restores any of them.</p>`,
         facts: `${pill('good', 'UNDOABLE')} ${pill('info', 'SAME DRIVE - INSTANT')}` }] },
     broken: { list: d => (d.broken || []).filter(b => !b.done), key: b => b.kind + ':' + b.name, name: b => b.name, bytes: () => 0, noun: ['entry', 'entries'],
-      can: b => isAdmin() || !needsAdmin(b.fixes[0]), cant: 'Needs admin: start Full Sight with FullSight.bat', pre: () => true,
+      can: b => isAdmin() || !needsAdmin(b.fixes[0]), cant: 'Needs admin: ' + ADMIN_HOW, pre: () => true,
       acts: [{ label: 'REMOVE', cls: 'go', verb: 'Removing', ic: '&#128279;', done: 'removed', go: 'REMOVE THEM', run: b => runFix(b.fixes[0], null, true),
         title: n => `Remove ${n} broken entr${n === 1 ? 'y' : 'ies'}?`,
         body: () => '<p>Each one tries to start a program that no longer exists. Each is backed up first - UNDO in CHANGES restores it.</p>',

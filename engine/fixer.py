@@ -47,7 +47,7 @@ def own_dir(path: str) -> bool:
     p = os.path.normcase(os.path.normpath(str(path))).rstrip("\\")
     return _under(p, OWN_DIRS) or any(d.startswith(p + "\\") for d in OWN_DIRS)
 
-NEED_ADMIN = "This fix needs admin rights. Close Full Sight, start it with FullSight.bat and click Yes on the Windows prompt."
+NEED_ADMIN = "This fix needs admin rights. Stop Full Sight, open it again and click Yes on the Windows prompt."
 HANDS_OFF_MSG = "That's a VPN app - Full Sight never touches VPN apps, so you can't lock yourself out of your own remote access."
 
 # Everything except the mesh-VPN ranges - 100.64.0.0/10 (the shared range Tailscale, NetBird and Headscale hand out) and
@@ -822,8 +822,12 @@ def _quarantine_ok(path: str) -> str:
     for root in SAFE_ROOTS:
         if root and low.startswith(os.path.normpath(root).lower() + "\\"):
             rel = low[len(os.path.normpath(root)) + 1:]
-            first = rel.split("\\", 1)[0]
-            if (first in NEVER_QUARANTINE or first.startswith("python") or any(x in low for x in ("\\microsoft\\", "\\windows\\"))
+            parts = rel.split("\\")
+            first = parts[0]
+            # A Python install at any depth, not only at the top: Python's own installer puts a per-user Python in
+            # %LOCALAPPDATA%\Programs\Python\Python3xx, where the first part is "programs" and slipped past.
+            if (first in NEVER_QUARANTINE or any(x.startswith("python") for x in parts)
+                    or any(x in low for x in ("\\microsoft\\", "\\windows\\"))
                     or kb.vpn_app(low) or kb.av_app(low) or own_dir(p)):
                 raise FixError("Refused: that folder belongs to Windows or a kept app.")
             return p

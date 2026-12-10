@@ -552,11 +552,12 @@ canvas { display: block; width: 100%; }
 .modal-box p { color: var(--ink2); margin: 0 0 14px; line-height: 1.5; }
 .modal-box .row { display: flex; justify-content: flex-end; gap: 8px; }
 
-#offline { position: fixed; inset: 0; z-index: 90; display: none; place-items: center; background: rgba(3, 6, 12, .8); text-align: center; }
-#offline.show { display: grid; }
-#offline .box { padding: 26px 30px; border-radius: 14px; border: 1px solid var(--line2); background: #0c1424; max-width: 520px; }
-#offline h3 { margin: 0 0 8px; letter-spacing: .14em; }
-#offline p { color: var(--ink2); margin: 0; line-height: 1.6; }
+#offline, #bye { position: fixed; inset: 0; z-index: 90; display: none; place-items: center; background: rgba(3, 6, 12, .8); text-align: center; }
+#offline.show, #bye.show { display: grid; }
+#bye { z-index: 91; background: rgba(3, 6, 12, .92); }
+#offline .box, #bye .box { padding: 26px 30px; border-radius: 14px; border: 1px solid var(--line2); background: #0c1424; max-width: 520px; }
+#offline h3, #bye h3 { margin: 0 0 8px; letter-spacing: .14em; }
+#offline p, #bye p { color: var(--ink2); margin: 0; line-height: 1.6; }
 
 body.paused #views { filter: saturate(.55); }
 body.paused #hud::before { content: "PAUSED"; position: absolute; left: 50%; top: 4px; transform: translateX(-50%); font-size: 10px; letter-spacing: .3em; color: var(--warn); }

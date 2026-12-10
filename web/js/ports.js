@@ -111,7 +111,7 @@
         <div class="hint">VPN apps and devices on your VPN always keep access. Apps can still go online as normal.</div></div></div>
       <div class="dr-acts">${f.on ? `<button class="btn" data-fa="off">OPEN THEM AGAIN</button>` : `<button class="btn go" data-fa="on"${n ? '' : ' disabled'}>TURN FORTRESS ON</button>`}
         <label class="chk" data-tip="When a program opens a new door, shut it straight away (while Fortress is on)"><input type="checkbox" data-fa="auto"${f.auto ? ' checked' : ''}> auto-shut new doors</label></div>
-      ${!f.admin ? '<div class="hint" style="margin-top:6px">Needs admin - start Full Sight with FullSight.bat and click Yes.</div>' : ''}
+      ${!f.admin ? '<div class="hint" style="margin-top:6px">Needs admin: ' + ADMIN_HOW + '.</div>' : ''}
       ${n && !f.on ? `<details class="plan"><summary>What it would shut (${n})</summary>${f.plan.map(p => `<div class="in-row">${esc(p.label)} <span class="muted">${esc(p.target.join(' '))}</span></div>`).join('')}</details>` : ''}`;
   }
   async function fortressOn() {

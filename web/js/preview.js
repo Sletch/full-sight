@@ -275,7 +275,7 @@ function posture() {
 function ticker(t) {
   const r = t.radar || {}, k = t.pkt, s = t.sys;
   $('#tk').innerHTML = [
-    S.hello.host.admin ? '<span class="pill good">ADMIN</span> full sight' : '<span class="pill warn">LIMITED</span> double-click FullSight.bat and click Yes for full sight + packet radar',
+    S.hello.host.admin ? '<span class="pill good">ADMIN</span> full sight' : '<span class="pill warn">LIMITED</span> for full sight and the packet radar, stop Full Sight, open it again and click Yes',
     `Packet radar: ${esc((r.status || 'off').toUpperCase())}${k ? ` &middot; ${Math.round(k.rate[0])} in / ${Math.round(k.rate[1])} out packets/s` : ''}${r.err ? ' &middot; ' + esc(r.err) : ''}`,
     `${s.nthr.toLocaleString()} threads &middot; ${s.nhnd.toLocaleString()} handles`,
     `Full Sight itself: ${s.self ? s.self[0].toFixed(1) + '% CPU, ' + fmtB(s.self[1]) : '-'}`,
@@ -339,7 +339,7 @@ function connect() {
     if (!S.splashed) { S.splashed = true; setTimeout(() => $('#splash').classList.add('gone'), Math.max(250, 1500 - performance.now())); }
   });
   es.onerror = () => {
-    if (!S.splashed) $('#splash-msg').textContent = 'engine not answering yet - if this stays, double-click FullSight.bat';
+    if (!S.splashed) $('#splash-msg').textContent = 'engine not answering yet - if this stays, open Full Sight again from the Start menu';
     if (!off) off = setTimeout(() => $('#offline').classList.add('show'), 4000);
   };
 }
@@ -350,7 +350,7 @@ $('#q').oninput = e => { S.q = e.target.value; if (S.t) procs(); };
 $('#sort').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sort = b.dataset.s; $$('#sort button').forEach(x => x.classList.toggle('on', x === b)); if (S.t) procs(); };
 $('#rescan').onclick = () => act({ action: 'rescan' });
 $('#svcline').onclick = e => { if (e.target.id !== 'svc-only') return; S.onlySvc = !S.onlySvc; svcline(); if (S.t) procs(); };
-$('#power').onclick = () => { if (confirm('Stop Full Sight? The engine shuts down - run FullSight.bat to start it again.')) act({ action: 'shutdown' }); };
+$('#power').onclick = () => { if (confirm('Stop Full Sight? To start it again, open Full Sight from the Start menu.')) act({ action: 'shutdown' }); };
 $('#procs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const pid = +b.dataset.pid; if (b.dataset.a === 'slow') slowProc(pid); else endProc(pid); };
 $('#boss').onclick = e => {
   const a = e.target.closest('button')?.dataset.a, b = S.boss;

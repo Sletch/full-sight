@@ -73,7 +73,8 @@ Download **[FullSightSetup.exe](https://github.com/Sletch/full-sight/releases/la
 - **Start when I sign in** (ticked by default) starts the engine in the background when you sign in. It runs with
   admin rights, with no prompt each time.
   - The **Full Sight** Start-menu shortcut then just opens the dashboard.
-  - Closing the dashboard leaves this engine running, and **⏻** stops it until your next sign-in.
+  - Its eye sits in the tray by the clock while it runs. Closing the dashboard leaves it running there, and **⏻**
+    (or **Stop Full Sight** on the eye's right-click menu) stops it until your next sign-in.
 - **To uninstall,** go to Windows Settings > Apps.
   - It removes the start-up task and Full Sight's firewall rules.
   - It asks before deleting your data (undo journal, backups, settings).
@@ -216,9 +217,17 @@ Yes:
 | | |
 |---|---|
 | **Start** | Open **Full Sight** from the Start menu (from source: double-click **`FullSight.bat`**). Windows asks *"Do you want to allow this app to make changes?"*: **Yes** = full sight (admin: packet radar, every process's details, fixes). **No** = LIMITED mode, which still works with fewer details. |
-| **Use** | The dashboard opens as its own app window in your default browser. It is the **only** window. The engine runs without one. |
-| **Stop** | Close the dashboard window and the engine stops by itself about a minute later. The **⏻** button stops it straight away. |
-| **Re-open** | Open it from the Start menu again. If the engine is still running, it just opens the window. |
+| **Use** | The dashboard opens as its own app window in your default browser. The engine has no window of its own: while it runs, **its eye sits in the tray** by the clock. |
+| **Close** | Close the dashboard window and Full Sight keeps watching from the tray. Click the eye to open the dashboard again. The first time, Full Sight tells you it's still there. |
+| **Stop** | The **⏻** button, or **Stop Full Sight** on the eye's right-click menu. Every dashboard window closes with it and the eye leaves the tray. |
+| **Re-open** | Click the eye, or open Full Sight from the Start menu again. If the engine is still running, it just opens the window. |
+
+Rather it stopped when you close the window? Untick **Keep running when the window closes** on the eye's menu. Then
+it stops by itself about a minute after the last window closes, as it did before 1.2.0. (The engine that **Start when
+I sign in** starts always keeps running until you stop it.)
+
+While no dashboard is open, a new **high** alert pops up as a Windows notification from the eye, at most one every two
+minutes. Alerts that were already there when Full Sight started don't.
 
 Chrome, Edge, Brave or Vivaldi (as your *default* browser) opens Full Sight as an app window with no tabs and no
 address bar. Any other browser gets a normal tab. Full Sight never opens a browser you don't use.
@@ -285,10 +294,11 @@ file stays on your PC.
 ```
 FullSight.bat      double-click launcher (runs launch.ps1 hidden)
 launch.ps1         starts the engine (pythonw, admin prompt) and opens the dashboard
-server.py          local web server: dashboard, live stream (SSE), actions
+server.py          local web server: dashboard, live stream (SSE), actions, and the one way Full Sight stops
 engine/
   collector.py     the engine: processes, services, ports, events, alerts, self-guard
-  winapi.py        Windows calls via ctypes
+  winapi.py        Windows calls via ctypes (read-only)
+  desktop.py       the eye in the tray, and opening the dashboard window (never elevated)
   kb.py            knowledge base: what processes, ports and services mean
   sweep.py         slower sweeps: services, startup items, posture checks
   netintel.py      who is this IP (DNS cache, reverse DNS) and the latency heartbeat
@@ -317,6 +327,8 @@ TERMS.md           the terms, in plain language
 
 - **"Engine offline", or the splash says "not answering":** open Full Sight from the Start menu again (from source:
   `FullSight.bat`). The page reconnects by itself.
+- **No eye in the tray:** Windows may have tucked it behind the **^** arrow by the clock. Drag it onto the taskbar to
+  keep it in sight, or choose which icons show in Settings > Personalisation > Taskbar > Other system tray icons.
 - **Nothing happens when you open it:** read `data/engine.log` (copy-paste install:
   `%LOCALAPPDATA%\Programs\Full Sight\data\engine.log`). If Python or psutil is missing, the launcher tells you.
 - **A message opened in Notepad:** on PCs with App Control or Smart App Control, Windows doesn't allow PowerShell
@@ -326,7 +338,7 @@ TERMS.md           the terms, in plain language
   1. Turn Smart App Control off: Windows Security > App & browser control > Smart App Control settings.
   2. Open Full Sight again.
   - On Windows 11 builds from April 2026 on, you can turn it back on later.
-- **A fix says "needs admin":** close Full Sight, open it again and click **Yes** on the Windows prompt.
+- **A fix says "needs admin":** stop Full Sight (⏻), open it again and click **Yes** on the Windows prompt.
 - **Developer / console mode:** `python server.py --no-browser --port 1990 --data data-dev` runs a separate copy in
   a terminal, with live output and its own data folder. It never interferes with the copy the Start menu opens.
 

@@ -72,7 +72,7 @@
       + sec('ALREADY OFF', by('done'))
       + sec('YOU USE THESE', by('keep'))
       + (d.keep.length ? `<h4 class="lt-h">ALWAYS KEPT</h4><div class="dr-list">${d.keep.map(k => `<div><b>${esc(k.display)}</b> <span class="muted">${esc(k.name)}</span> - ${esc(k.why)}</div>`).join('')}</div>` : '')
-      + (!d.admin ? '<div class="hint" style="margin-top:10px">Switching services needs admin - start Full Sight with FullSight.bat and click Yes.</div>' : '');
+      + (!d.admin ? '<div class="hint" style="margin-top:10px">Switching services needs admin: ' + ADMIN_HOW + '.</div>' : '');
   }
   async function allOff() {
     const list = V.d.items.filter(x => ['back', 'off'].includes(x.verdict) && x.fixes.length && x.risk === 'safe');

@@ -62,6 +62,14 @@ try:
         except fixer.FixError as e:
             assert "Refused" in str(e), e
     assert fixer._quarantine_ok(os.path.join(root, "OldThing"))
+    # ...and a Python further down: the per-user install puts it in %LOCALAPPDATA%\Programs\Python\Python3xx
+    nested = os.path.join(root, "Programs", "Python", "Python312")
+    os.makedirs(nested)
+    try:
+        fixer._quarantine_ok(nested)
+        raise AssertionError("a Python install below the top folder should be refused")
+    except fixer.FixError as e:
+        assert "Refused" in str(e), e
     fixer.SAFE_ROOTS.remove(root)
     assert fixer.own_dir(fixer.ROOT) and fixer.own_dir(os.path.join(fixer.ROOT, "web")) and fixer.own_dir(os.path.dirname(fixer.ROOT))
     assert fixer.own_dir(sys.base_prefix) and not fixer.own_dir(tmp)

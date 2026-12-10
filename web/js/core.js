@@ -26,6 +26,8 @@ const api = async path => { const r = await fetch(path); if (!r.ok) throw new Er
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ------------------------------------------------------------------ shared state
+// How to get admin rights, said one way everywhere: a LIMITED Full Sight was started with No on the Windows prompt.
+const ADMIN_HOW = 'stop Full Sight, open it again and click Yes on the Windows prompt';
 const S = {
   hello: null, meta: {}, procs: [], t: null, events: [], slow: null, slowv: -1, n: 0, feedDirty: true,
   tab: localStorage.getItem('fs.tab') || 'hq',
@@ -287,7 +289,7 @@ function fixBtns(key, fixes, aid, max = 4) {
   return `<div class="fixes">${fixes.slice(0, max).map((f, i) => {
     const cls = LOOK_OPS.has(f.op) ? 'look' : f.op === 'allow' ? 'allow' : f.risk === 'careful' ? 'careful' : 'go';
     const lock = needsAdmin(f) && !isAdmin();
-    return `<button class="btn fixb ${cls}${lock ? ' locked' : ''}" data-fk="${esc(key)}" data-fi="${i}" data-tip="${esc((f.why || f.label) + (lock ? '\nNeeds admin: start Full Sight with FullSight.bat.' : ''))}">${esc(f.label)}</button>`;
+    return `<button class="btn fixb ${cls}${lock ? ' locked' : ''}" data-fk="${esc(key)}" data-fi="${i}" data-tip="${esc((f.why || f.label) + (lock ? '\nNeeds admin: ' + ADMIN_HOW + '.' : ''))}">${esc(f.label)}</button>`;
   }).join('')}</div>`;
 }
 document.addEventListener('click', e => {
@@ -462,7 +464,7 @@ function badges(t) {
 function ticker(t) {
   const r = t.radar || {}, k = t.pkt, s = t.sys;
   $('#tk').innerHTML = [
-    isAdmin() ? '<span class="pill good">ADMIN</span> full sight' : '<span class="pill warn">LIMITED</span> double-click FullSight.bat and click Yes for full sight + packet radar + fixes',
+    isAdmin() ? '<span class="pill good">ADMIN</span> full sight' : '<span class="pill warn">LIMITED</span> for full sight, the packet radar and fixes, ' + ADMIN_HOW,
     `<span class="tk-go" data-go="net" data-tip="The packet radar is Full Sight's packet counter (admin only). It has no screen of its own: it feeds the AVIARY's real traffic, UDP included, HQ's INCOMING card and the inspector you get by clicking a pigeon. Click to open the AVIARY.">Packet radar: ${esc((r.status || 'off').toUpperCase())}${k ? ` &middot; ${Math.round(k.rate[0])} in / ${Math.round(k.rate[1])} out packets/s` : ''}${r.err ? ' &middot; ' + esc(r.err) : ''}</span>`,
     `${fmtN(s.nthr)} threads &middot; ${fmtN(s.nhnd)} handles`,
     `Full Sight itself: ${s.self ? s.self[0].toFixed(1) + '% CPU, ' + fmtB(s.self[1]) : '-'}`,
@@ -531,7 +533,7 @@ function connect() {
     const ca = $('#chip-admin');
     ca.className = 'chip-mini ' + (x.admin ? 'admin' : 'limited');
     ca.textContent = x.admin ? 'ADMIN' : 'LIMITED';
-    ca.title = x.admin ? 'Full Sight runs as admin: every check, the packet radar and fixes work.' : 'Not admin: some checks, the packet radar and most fixes are off. Start it with FullSight.bat and click Yes.';
+    ca.title = x.admin ? 'Full Sight runs as admin: every check, the packet radar and fixes work.' : 'Not admin: some checks, the packet radar and most fixes are off. For all of them, ' + ADMIN_HOW + '.';
     online();
     if (!(TABS[S.tab] && TABS[S.tab].ready)) go(S.tab);
   });
@@ -550,9 +552,13 @@ function connect() {
     if (!S.splashed) { S.splashed = true; setTimeout(() => $('#splash').classList.add('gone'), Math.max(250, 1500 - performance.now())); }
   });
   es.onerror = () => {
-    if (!S.splashed) $('#splash-msg').textContent = 'engine not answering yet - if this stays, double-click FullSight.bat';
-    if (!off) off = setTimeout(() => $('#offline').classList.add('show'), 4000);
+    if (S.bye) return;  // Full Sight said goodbye: the stream ending is the point, not a fault
+    if (!S.splashed) $('#splash-msg').textContent = 'engine not answering yet - if this stays, open Full Sight again from the Start menu';
+    if (!off) off = setTimeout(() => { if (!S.bye) $('#offline').classList.add('show'); }, 4000);
   };
+  // Full Sight is stopping (the power button, or STOP FULL SIGHT on the eye in the tray): stop listening, say so, and
+  // close this window, rather than sitting on ENGINE OFFLINE waiting for an engine that is not coming back.
+  es.addEventListener('bye', () => { es.close(); goodbye(); });
 }
 
 // ------------------------------------------------------------------ renderers shared by several tabs
@@ -644,7 +650,7 @@ function thisPc() {
         ${row('GRAPHICS', gpus)}${row('MAKER', [x.maker, x.model].filter(Boolean).join(' '))}${row('BOARD', x.board)}${row('BIOS', x.bios)}</div></div>
       <div class="dr-sec"><h4>WINDOWS</h4><div class="kv">${row('EDITION', x.os)}${row('VERSION', [x.os_ver, x.build ? 'build ' + x.build : ''].filter(Boolean).join(', '))}${row('INSTALLED', inst)}${row('RUNNING FOR', s ? upt(s.up) : '')}</div></div>
       <div class="dr-sec"><h4>NETWORK</h4><div class="kv">${row('THIS PC', x.ip)}${row('ROUTER', x.gateway)}</div></div>
-      <div class="dr-sec"><h4>FULL SIGHT</h4><div class="kv">${row('VERSION', S.hello && S.hello.version)}${row('MODE', x.admin ? 'Admin: every check, the packet radar and fixes' : 'Limited: start it with FullSight.bat and click Yes for full sight')}${row('ENGINE PID', x.pid)}</div></div>
+      <div class="dr-sec"><h4>FULL SIGHT</h4><div class="kv">${row('VERSION', S.hello && S.hello.version)}${row('MODE', x.admin ? 'Admin: every check, the packet radar and fixes' : 'Limited: for full sight, ' + ADMIN_HOW)}${row('ENGINE PID', x.pid)}</div></div>
       <div class="dr-acts"><button class="btn go" data-go-pc="bal">OLD-PC DOCTOR &rsaquo;</button><button class="btn" data-go-pc="procs">PROCESSES &rsaquo;</button><button class="btn" data-go-pc="sec">SECURITY &rsaquo;</button></div>
       <div class="dr-hint">Everything here is read on this PC. Nothing is sent anywhere.</div>
     </div>`, 'pc');
@@ -670,6 +676,18 @@ function hudLinks() {
   $('#tk').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) goTo(g); });
 }
 
+// ------------------------------------------------------------------ goodbye
+/* The engine has stopped, on purpose. Say so, then close the window: a window opened as an app window (or by the
+   launcher) may close itself. If the browser refuses - an ordinary tab that has been somewhere else first - the box
+   stays and says what to do, without pointing anybody at a file. */
+function goodbye() {
+  if (S.bye) return;
+  S.bye = true;
+  $('#offline').classList.remove('show');
+  $('#bye').classList.add('show');
+  setTimeout(() => window.close(), 900);
+}
+
 // ------------------------------------------------------------------ wiring + start
 const FS = window.FS = {
   start() {
@@ -683,7 +701,11 @@ const FS = window.FS = {
     $('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) go(b.dataset.tab); });
     $('#chip-fort').onclick = () => go('ports');
     $('#modes').onclick = e => { const m = e.target.closest('button')?.dataset.m; if (m) act({ action: 'mode', mode: m }); };
-    $('#power').onclick = async () => { if (await confirmBox('Stop Full Sight?', '<p>The engine shuts down. Run FullSight.bat to start it again.</p>', 'STOP', 'danger')) act({ action: 'shutdown' }); };
+    $('#power').onclick = async () => {
+      if (!await confirmBox('Stop Full Sight?', '<p>Full Sight stops watching this PC, its eye leaves the tray and this window closes. To start it again, open <b>Full Sight</b> from the Start menu.</p>', 'STOP', 'danger')) return;
+      const r = await act({ action: 'shutdown' }, true);
+      if (r && r.ok) goodbye(); else toast(r && r.msg || 'Full Sight did not stop.', false);
+    };
     $('#lower').onclick = lowerThreat;
     hudLinks();
     $('#drawer').addEventListener('click', e => { if (e.target.closest('.dr-x')) drawerClose(); });
