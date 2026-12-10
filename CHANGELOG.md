@@ -8,6 +8,29 @@ Every Full Sight release gets a version number, `MAJOR.MINOR.PATCH` ([semantic v
 
 The dashboard shows the running version next to the logo.
 
+## 1.2.0 - not released yet
+
+- **The eye in the tray.** While Full Sight runs, its eye sits in the tray by the clock.
+  - Click it to open the dashboard. Right-click for **Open Full Sight**, **Keep running when the window closes** and
+    **Stop Full Sight**.
+  - Closing the dashboard now leaves Full Sight running in the tray, and the first time it says so. Untick **Keep
+    running when the window closes** to have it stop with the window, as before.
+  - With no window open, a new **high** alert shows as a Windows notification, at most one every two minutes.
+  - The engine that starts when you sign in shows the eye too, so it never runs unseen.
+- **A clean way out.** The power button and **Stop Full Sight** tell every open dashboard first: the window says
+  **FULL SIGHT IS OFF** and closes itself, instead of sitting on ENGINE OFFLINE.
+- **No more "double-click FullSight.bat".** Messages say how to get admin rights in words ("stop Full Sight, open it
+  again and click Yes"), and the offline box points at the Start menu.
+- **STREAM SETUP**, in BALANCE: dated backups of OBS Studio and Streamlabs Desktop, with the pictures, videos and
+  sounds your scenes show, never your stream key. **PUT IT BACK** is a confirmed fix with UNDO. Optional automatic
+  backups when the setup changes.
+- **Your real default browser.** Newer Windows 11 keeps the default browser in a new place and can leave an old
+  choice in the old one, so Full Sight could open in Edge when Chrome was your default. It reads the new place first.
+- **An admin engine opens the dashboard as you**, with the desktop's rights, so the tray's Open gets an app window.
+- **Quarantine never takes a Python** install, at any depth: a per-user Python in
+  `%LOCALAPPDATA%\Programs\Python` could slip past the old check.
+- Tests: `test_tray.py` (the tray, and the real engine's goodbye and auto-stop) and `test_streamkit.py`.
+
 ## 1.1.0 - 2026-11-29
 
 - **Copy-paste setup, for PCs that block installers they don't know** (Smart App Control), or if you'd rather not run

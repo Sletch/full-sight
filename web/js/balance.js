@@ -1,6 +1,7 @@
 /* FULL SIGHT - BALANCE: give the old PC some love. The PRESSURE MAP shows where the PC sits - CPU load across, memory in use
    up - and which one is holding it back (live trail or the last 24 h); Foreground Boost (the app in front wins, background hogs
-   wait); the Old-PC Doctor (checks with one-click, undoable fixes). */
+   wait); the Old-PC Doctor (checks with one-click, undoable fixes); STREAM SETUP (dated backups of OBS Studio and Streamlabs:
+   scenes, overlays, settings and the pictures and videos they show - engine/streamkit.py says what is kept, and what never is). */
 'use strict';
 (() => {
   const B = { d: null, loaded: 0, win: localStorage.getItem('fs.pmap') === 'day' ? 'day' : 'live', day: null, dayAt: 0, pts: [], dayDots: '' };
@@ -38,11 +39,23 @@
             <span class="muted" id="bl-calmt"></span></div></section></div>
       <div class="col span7"><section class="panel"><div class="ph"><h2>OLD-PC DOCTOR</h2><span class="ph-sub" id="bl-dsub"></span>
           <div class="ph-r"><button class="link" id="bl-recheck">RE-CHECK</button></div></div>
-        <div id="bl-doc"></div></section></div></div>`,
+        <div id="bl-doc"></div></section>
+        <section class="panel"><div class="ph"><h2>STREAM SETUP</h2><span class="ph-sub" id="bl-ssub">OBS Studio and Streamlabs: scenes, overlays and settings</span>
+            <div class="ph-r"><button class="link" id="bl-sfolder">OPEN FOLDER</button></div></div>
+          <div id="bl-stream"><div class="empty">Looking for OBS Studio and Streamlabs...</div></div></section></div></div>`,
     init(el) {
       $('#bl-boost').onclick = () => act({ action: 'boost', on: !(B.d && B.d.boost.on), label: 'Foreground Boost' }).then(load);
       $('#bl-recheck').onclick = () => act({ action: 'doctor_rescan', label: 'Re-checking your hardware' }, true).then(() => setTimeout(load, 7000));
       el.addEventListener('click', e => { const g = e.target.closest('[data-gotab]'); if (g) go(g.dataset.gotab); });
+      $('#bl-sfolder').onclick = () => act({ action: 'stream_folder', label: 'Opening the backups folder' }, true);
+      $('#bl-stream').addEventListener('click', e => {
+        const b = e.target.closest('[data-sk-backup]'), s = e.target.closest('[data-sk-show]');
+        if (b) act({ action: 'stream_backup', app: b.dataset.skBackup, label: 'Backing up ' + b.dataset.skName }, false, b).then(loadKit);
+        else if (s) act({ action: 'stream_reveal', id: s.dataset.skShow, label: 'Showing the backup' }, true);
+      });
+      $('#bl-stream').addEventListener('change', e => {
+        if (e.target.id === 'bl-sauto') act({ action: 'stream_auto', on: e.target.checked, label: 'Automatic backups' }).then(loadKit);
+      });
       $('#bl-win').onclick = e => {
         const b = e.target.closest('button'); if (!b) return;
         B.win = b.dataset.w; localStorage.setItem('fs.pmap', B.win); winBtns();
@@ -66,14 +79,15 @@
       });
       svg.addEventListener('mouseleave', () => TT.classList.remove('show'));
     },
-    show() { load(); if (B.win === 'day') loadDay(); },
+    show() { load(); loadKit(); if (B.win === 'day') loadDay(); },
     render(t) {
       pmap(t); verdict(t); foot(t);
       if (B.win === 'day' && Date.now() - B.dayAt > 60000) loadDay();
       if (Date.now() - B.loaded > (B.d && B.d.probing ? 2500 : 4000)) load();
+      if (Date.now() - K.at > 15000) loadKit();
     },
   });
-  document.addEventListener('fs:fixed', () => { if (S.tab === 'bal') load(); });
+  document.addEventListener('fs:fixed', () => { if (S.tab === 'bal') { load(); loadKit(); } });
   document.addEventListener('click', e => {
     const b = e.target.closest('#bl-calm button');
     if (!b) return;
@@ -81,6 +95,44 @@
     toast({ auto: 'AUTO: animations calm down by themselves only if drawing gets heavy.', off: 'SMOOTH: full-speed animations, always.', on: 'CALM: animations at half speed, always.' }[b.dataset.c], true);
     if (S.t) foot(S.t);
   });
+  // ---------------------------------------------------------------- STREAM SETUP
+  const K = { d: null, at: 0 };
+  async function loadKit() {
+    K.at = Date.now();
+    try { K.d = await api('/api/streamkit'); drawKit(); } catch (e) { /* the next refresh tries again */ }
+  }
+  const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  function drawKit() {
+    const d = K.d, el = $('#bl-stream');
+    if (!d || !el) return;
+    const found = d.apps.filter(a => a.found);
+    $('#bl-ssub').textContent = found.length ? `${found.map(a => a.name).join(' and ')} on this PC` : 'no OBS Studio or Streamlabs on this PC';
+    if (!found.length) {
+      el.innerHTML = '<div class="empty">No OBS Studio or Streamlabs Desktop here. Stream with one of them, and this keeps dated backups of its scenes, overlays and settings, with the pictures and videos they show.</div>';
+      return;
+    }
+    const apps = found.map(a => `<div class="sk-row"><span class="sk-ic ${a.stale ? 'warn' : 'good'}">${a.stale ? '!' : '&#10003;'}</span>
+        <div><b>${esc(a.name)}</b> <span class="muted">${n(a.collections.length, 'scene collection', 'scene collections')}${a.collections.length ? ': ' + esc(a.collections.slice(0, 4).join(', ')) + (a.collections.length > 4 ? ', ...' : '') : ''}</span>
+          <div class="muted">changed ${ago(a.changed)} ago &middot; ${a.last ? `last backup ${ago(a.last)} ago${a.stale ? ', before that change' : ''}` : pill('warn', 'NEVER BACKED UP')}</div></div>
+        <div class="sk-acts"><button class="btn sm ${a.stale ? 'go' : ''}" data-sk-backup="${a.id}" data-sk-name="${esc(a.name)}"${d.busy ? ' disabled' : ''}>BACK UP NOW</button></div></div>`).join('');
+    const list = d.backups.slice(0, 6).map(b => {
+      const left = b.left_out.length ? ` &middot; <span class="warn-t" data-tip="${esc(b.left_out.map(x => x.file + ' - ' + x.why).join('\n'))}">${b.left_out.length} left out</span>` : '';
+      const gone = b.missing.length ? ` &middot; <span class="warn-t" data-tip="${esc(b.missing.join('\n'))}">${n(b.missing.length, 'file was', 'files were')} already missing</span>` : '';
+      return `<div class="sk-row${b.exists ? '' : ' gone'}"><span class="sk-ic">&#128190;</span>
+        <div><b>${esc(b.name)}</b> <span class="muted">${when(b.t)}${b.why !== 'manual' ? ' &middot; ' + esc(b.why) : ''}</span>
+          <div class="muted">${n(b.collections.length, 'collection', 'collections')}, ${n(b.media, 'picture/video file', 'picture/video files')} &middot; ${fmtB(b.size)}${left}${gone}${b.exists ? '' : ' &middot; the zip was moved or deleted'}</div></div>
+        <div class="sk-acts">${b.exists ? `<button class="btn xs" data-sk-show="${esc(b.id)}">SHOW</button>${fixBtns('sk:' + b.id, b.fixes, null, 1)}` : ''}</div></div>`;
+    }).join('');
+    const slobs = found.some(a => a.id === 'slobs');
+    el.innerHTML = apps
+      + `<label class="chk sk-auto"><input type="checkbox" id="bl-sauto"${d.auto ? ' checked' : ''}> Back up by itself when the setup changes <span class="muted">(checks every 10 minutes, keeps the last ${d.keep_auto} of each)</span></label>`
+      + (list ? `<h4 class="lt-h">BACKUPS, NEWEST FIRST</h4>${list}` : '<div class="empty">No backups yet. BACK UP NOW makes the first one.</div>')
+      + `<div class="hint" style="margin-top:8px">Saved in <b>${esc(d.folder)}</b>, outside OBS and Streamlabs, so resetting or uninstalling them doesn't take the backups too. ${/\\onedrive/i.test(d.folder) ? 'It is in OneDrive, so OneDrive keeps a copy online too.' : 'Copy that folder to a USB stick for a second copy.'}</div>`
+      + '<div class="hint" style="margin-top:6px">Stream keys are never kept: after putting a backup back, paste yours again from your Twitch, YouTube or Kick dashboard. Alert and widget links stay in, because your overlays need them, so keep the zips to yourself.</div>'
+      + (d.running.length ? '<div class="hint" style="margin-top:6px">OBS or Streamlabs is open: backing up is fine, but close it before putting a backup back.</div>' : '')
+      + (slobs ? '<div class="hint" style="margin-top:6px">Signed in to Streamlabs? It also keeps your scene collections on its servers, and signing in on a fresh install brings them back. The pictures and videos on this PC are not on its servers: these backups have them.</div>' : '');
+  }
+
   function winBtns() { $$('#bl-win button').forEach(b => b.classList.toggle('on', b.dataset.w === B.win)); }
 
   async function load() {
