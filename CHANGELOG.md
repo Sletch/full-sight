@@ -8,7 +8,7 @@ Every Full Sight release gets a version number, `MAJOR.MINOR.PATCH` ([semantic v
 
 The dashboard shows the running version next to the logo.
 
-## 1.2.0 - not released yet
+## 1.2.0 - 2026-12-11
 
 - **The eye in the tray.** While Full Sight runs, its eye sits in the tray by the clock.
   - Click it to open the dashboard. Right-click for **Open Full Sight**, **Keep running when the window closes** and
